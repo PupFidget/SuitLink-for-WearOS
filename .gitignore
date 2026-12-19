@@ -1,0 +1,66 @@
+# Agent & internal reference files
+.agents/
+skills-lock.json
+docs/reference/
+docs/style-reference/
+
+# Local test suites (kept on local disk, excluded from public repo)
+tests/
+pc-bridge/tests/
+ha-app/tests/
+windows-app/tests/
+
+# Secrets, local configs & telemetry captures
+.env
+.env.*
+*.jsonl
+*.pcap
+*.capture
+config.json
+config.local.*
+*.bak
+*.key
+*.pem
+*.pfx
+*.crt
+USER.cfg
+
+# Python / PyInstaller
+__pycache__/
+.venv/
+venv/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+node_modules/
+
+# C# / .NET / WiX
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.msi
+*.wixpdb
+*.wixobj
+TestResults/
+windows-app/artifacts/
+windows-installer/staging/
+windows-installer/dist/
+
+# IDE & OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+logs/
+
+# Design source files
+SC2M-github-banner.af
