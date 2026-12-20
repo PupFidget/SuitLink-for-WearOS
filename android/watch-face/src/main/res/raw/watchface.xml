@@ -1,0 +1,838 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+    <Metadata key="PREVIEW_TIME" value="10:42:00" />
+
+    <!-- Native UserConfigurations: editable in Pixel Watch, Galaxy Wearable, and Wear OS apps -->
+    <UserConfigurations>
+        <ColorConfiguration id="theme_color" displayName="config_theme_label" defaultValue="classic_cyan">
+            <ColorOption id="classic_cyan" displayName="theme_classic_cyan" colors="#6CD4EB #B8D4E2 #172E3B" />
+            <ColorOption id="microtech_frost" displayName="theme_microtech_frost" colors="#BAE6FD #D4EEFC #172B45" />
+            <ColorOption id="drake_amber" displayName="theme_drake_amber" colors="#FF9500 #FBBF24 #3B280D" />
+            <ColorOption id="aegis_crimson" displayName="theme_aegis_crimson" colors="#F87171 #FCA5A5 #3B1216" />
+            <ColorOption id="medic_emerald" displayName="theme_medic_emerald" colors="#10B981 #6EE7B7 #0D3528" />
+        </ColorConfiguration>
+        <BooleanConfiguration id="show_center_battery" displayName="config_center_battery_label" defaultValue="TRUE" />
+    </UserConfigurations>
+
+    <Scene backgroundColor="#FF000000">
+        <!-- 1. Pure vector radial depth disks + 16px pinpoint dot-matrix grid (hidden in AOD) -->
+        <PartImage x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="suitlink_dot_matrix" />
+        </PartImage>
+
+        <!-- 2. Crisp reticle ticks (9h/3h) & 4 smooth rotated framing brackets (12h/6h) -->
+        <PartDraw x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="60" />
+            <Line startX="13.8" startY="225" endX="29.6" endY="225">
+                <Stroke color="#FFB0D0E0" thickness="2.7" cap="ROUND" />
+            </Line>
+            <Line startX="420.3" startY="225" endX="436.5" endY="225">
+                <Stroke color="#FFB0D0E0" thickness="2.8" cap="ROUND" />
+            </Line>
+        </PartDraw>
+        <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="330.25">
+            <Variant mode="AMBIENT" target="alpha" value="60" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <RoundRectangle x="223.9" y="15.5" width="2.2" height="11.0" cornerRadius="1.1">
+                    <Fill color="#FFB0D0E0" />
+                </RoundRectangle>
+            </PartDraw>
+        </Group>
+        <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="29.75">
+            <Variant mode="AMBIENT" target="alpha" value="60" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <RoundRectangle x="223.9" y="15.5" width="2.2" height="11.0" cornerRadius="1.1">
+                    <Fill color="#FFB0D0E0" />
+                </RoundRectangle>
+            </PartDraw>
+        </Group>
+        <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="150.25">
+            <Variant mode="AMBIENT" target="alpha" value="60" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <RoundRectangle x="223.9" y="15.5" width="2.2" height="11.0" cornerRadius="1.1">
+                    <Fill color="#FFB0D0E0" />
+                </RoundRectangle>
+            </PartDraw>
+        </Group>
+        <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="210.0">
+            <Variant mode="AMBIENT" target="alpha" value="60" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <RoundRectangle x="223.9" y="15.5" width="2.2" height="11.0" cornerRadius="1.1">
+                    <Fill color="#FFB0D0E0" />
+                </RoundRectangle>
+            </PartDraw>
+        </Group>
+
+        <!-- 3. Top Curved Static Header (R_center=202.5 -> 405x405, 333°->27°, 12.5px bold) -->
+        <PartText x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="90" />
+            <TextCircular centerX="225" centerY="225" width="405" height="405" startAngle="333" endAngle="27" direction="CLOCKWISE" align="CENTER">
+                <Font family="chakra_petch_bold" size="12.5" color="[CONFIGURATION.theme_color.1]">
+                    <![CDATA[SUITLINK // PHYSICAL STATUS]]>
+                </Font>
+            </TextCircular>
+        </PartText>
+
+        <!-- 4. Center Core: Clean space above clock (no stray 36) -->
+        <Condition>
+            <Expressions>
+                <Expression name="is24h">[IS_24_HOUR_MODE] == 1</Expression>
+            </Expressions>
+            <Compare expression="is24h">
+                <PartText x="125" y="165" width="200" height="72" alpha="255">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER">
+                        <Font family="chakra_petch_bold" size="66" color="#FFE6FBFF">
+                            <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="125" y="165" width="200" height="72" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="200" />
+                    <Text align="CENTER">
+                        <Font family="chakra_petch_bold" size="66" color="#00000000">
+                            <Outline color="#FFF0FCFF" width="1.6">
+                                <Template>%s:%s<Parameter expression="[HOUR_0_23_Z]" /><Parameter expression="[MINUTE_Z]" /></Template>
+                            </Outline>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Compare>
+            <Default>
+                <PartText x="125" y="165" width="200" height="72" alpha="255">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Text align="CENTER">
+                        <Font family="chakra_petch_bold" size="66" color="#FFE6FBFF">
+                            <Template>%s:%s<Parameter expression="[HOUR_1_12]" /><Parameter expression="[MINUTE_Z]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+                <PartText x="125" y="165" width="200" height="72" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="200" />
+                    <Text align="CENTER">
+                        <Font family="chakra_petch_bold" size="66" color="#00000000">
+                            <Outline color="#FFF0FCFF" width="1.6">
+                                <Template>%s:%s<Parameter expression="[HOUR_1_12]" /><Parameter expression="[MINUTE_Z]" /></Template>
+                            </Outline>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Default>
+        </Condition>
+
+        <!-- Centered uppercase short date directly beneath clock -->
+        <PartText x="130" y="244" width="190" height="30">
+            <Variant mode="AMBIENT" target="alpha" value="125" />
+            <Text align="CENTER">
+                <Font family="chakra_petch_bold" size="22" color="#FFF0FAFF">
+                    <Upper>
+                        <Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template>
+                    </Upper>
+                </Font>
+            </Text>
+        </PartText>
+
+        <!-- Optional Center Watch Battery: percentage + native 5-segment horizontal icon -->
+        <BooleanConfiguration id="show_center_battery">
+            <BooleanOption id="TRUE">
+                <Group x="174" y="279" width="102" height="22">
+                    <Variant mode="AMBIENT" target="alpha" value="95" />
+                    <PartText x="0" y="0" width="46" height="22">
+                        <Text align="END">
+                            <Font family="chakra_petch_bold" size="17" color="#FFD0E8F2">
+                                <Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                    <PartDraw x="55" y="3" width="38" height="16">
+                        <RoundRectangle x="0" y="0" width="33.5" height="16" cornerRadius="2.5">
+                            <Stroke color="#FF8BB2C7" thickness="1.6" />
+                        </RoundRectangle>
+                        <Rectangle x="34" y="4.5" width="3" height="7">
+                            <Fill color="#FF8BB2C7" />
+                        </Rectangle>
+                        <RoundRectangle x="3.0" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Stroke color="#998BB2C7" thickness="0.8" />
+                        </RoundRectangle>
+                        <RoundRectangle x="8.8" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Stroke color="#998BB2C7" thickness="0.8" />
+                        </RoundRectangle>
+                        <RoundRectangle x="14.6" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Stroke color="#998BB2C7" thickness="0.8" />
+                        </RoundRectangle>
+                        <RoundRectangle x="20.4" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Stroke color="#998BB2C7" thickness="0.8" />
+                        </RoundRectangle>
+                        <RoundRectangle x="26.2" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Stroke color="#998BB2C7" thickness="0.8" />
+                        </RoundRectangle>
+                        <RoundRectangle x="3.0" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Fill color="#FFA8F0FF">
+                                <Transform target="alpha" value="([BATTERY_PERCENT] >= 10) * 255" />
+                            </Fill>
+                        </RoundRectangle>
+                        <RoundRectangle x="8.8" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Fill color="#FFA8F0FF">
+                                <Transform target="alpha" value="([BATTERY_PERCENT] >= 30) * 255" />
+                            </Fill>
+                        </RoundRectangle>
+                        <RoundRectangle x="14.6" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Fill color="#FFA8F0FF">
+                                <Transform target="alpha" value="([BATTERY_PERCENT] >= 50) * 255" />
+                            </Fill>
+                        </RoundRectangle>
+                        <RoundRectangle x="20.4" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Fill color="#FFA8F0FF">
+                                <Transform target="alpha" value="([BATTERY_PERCENT] >= 70) * 255" />
+                            </Fill>
+                        </RoundRectangle>
+                        <RoundRectangle x="26.2" y="3.0" width="4.6" height="10.0" cornerRadius="0.8">
+                            <Fill color="#FFA8F0FF">
+                                <Transform target="alpha" value="([BATTERY_PERCENT] >= 90) * 255" />
+                            </Fill>
+                        </RoundRectangle>
+                    </PartDraw>
+                </Group>
+            </BooleanOption>
+        </BooleanConfiguration>
+
+        <!-- 5. Native Bottom-Right BAT Solid Outer Bezel Arc -->
+        <Group x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="65" />
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="409" height="409" startAngle="103.1" endAngle="147.0">
+                    <Stroke color="[CONFIGURATION.theme_color.2]" thickness="11.7" cap="ROUND" />
+                </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450">
+                <Transform target="alpha" value="([BATTERY_PERCENT] > 0) * 255" />
+                <Arc centerX="225" centerY="225" width="409" height="409" startAngle="147.0" endAngle="103.1" direction="COUNTER_CLOCKWISE">
+                    <Transform target="endAngle" value="147.0 - 43.9 * ([BATTERY_PERCENT] / 100.0)" />
+                    <Stroke color="[CONFIGURATION.theme_color.0]" thickness="11.7" cap="ROUND" />
+                </Arc>
+            </PartDraw>
+        </Group>
+        <PartText x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="130" />
+            <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="146" endAngle="108" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                    <Template>BAT: %d%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
+                </Font>
+            </TextCircular>
+        </PartText>
+
+        <!-- ==================== SLOT 1: TOP-LEFT ARC (Default: Blood O2) ==================== -->
+        <ComplicationSlot
+            slotId="1"
+            name="slot_1_name"
+            displayName="slot_1_name"
+            x="0" y="0" width="450" height="450"
+            supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.BloodOxygenComplicationService"
+                primaryProviderType="RANGED_VALUE"
+                defaultSystemProvider="WATCH_BATTERY"
+                defaultSystemProviderType="RANGED_VALUE" />
+            <BoundingArc centerX="225" centerY="225" width="440" height="440" thickness="76" isRoundEdge="TRUE" startAngle="273" endAngle="330" direction="CLOCKWISE" />
+            <Complication type="RANGED_VALUE">
+                <Group x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="65" />
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="275.6" endAngle="327.0">
+                            <Stroke color="[CONFIGURATION.theme_color.2]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_VALUE] > [COMPLICATION.RANGED_VALUE_MIN]) * 255" />
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="275.6" endAngle="327.0">
+                            <Transform target="endAngle" value="275.6 + 51.4 * (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) * (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) >= 0) * ((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) &lt;= 1))) + (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) > 1)))" />
+                            <Stroke color="[CONFIGURATION.theme_color.0]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Group>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="290" endAngle="326" direction="CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <Group x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="65" />
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="275.6" endAngle="327.0">
+                            <Stroke color="[CONFIGURATION.theme_color.2]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Transform target="alpha" value="([COMPLICATION.GOAL_PROGRESS_VALUE] > 0) * 255" />
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="275.6" endAngle="327.0">
+                            <Transform target="endAngle" value="275.6 + 51.4 * (((([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) * ((([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) >= 0) * (([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) &lt;= 1))) + (([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) > 1)))" />
+                            <Stroke color="[CONFIGURATION.theme_color.0]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Group>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="290" endAngle="326" direction="CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="290" endAngle="326" direction="CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ==================== SLOT 2: TOP-RIGHT ARC (Default: Hydration) ==================== -->
+        <ComplicationSlot
+            slotId="2"
+            name="slot_2_name"
+            displayName="slot_2_name"
+            x="0" y="0" width="450" height="450"
+            supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HydrationComplicationService"
+                primaryProviderType="RANGED_VALUE"
+                defaultSystemProvider="STEP_COUNT"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingArc centerX="225" centerY="225" width="440" height="440" thickness="76" isRoundEdge="TRUE" startAngle="30" endAngle="80" direction="CLOCKWISE" />
+            <Complication type="RANGED_VALUE">
+                <Group x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="65" />
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="33.0" endAngle="77.1">
+                            <Stroke color="[CONFIGURATION.theme_color.2]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_VALUE] > [COMPLICATION.RANGED_VALUE_MIN]) * 255" />
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="33.0" endAngle="77.1">
+                            <Transform target="endAngle" value="33.0 + 44.1 * (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) * (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) >= 0) * ((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) &lt;= 1))) + (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) > 1)))" />
+                            <Stroke color="[CONFIGURATION.theme_color.0]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Group>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="34" endAngle="72" direction="CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <Group x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="65" />
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="33.0" endAngle="77.1">
+                            <Stroke color="[CONFIGURATION.theme_color.2]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Transform target="alpha" value="([COMPLICATION.GOAL_PROGRESS_VALUE] > 0) * 255" />
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="33.0" endAngle="77.1">
+                            <Transform target="endAngle" value="33.0 + 44.1 * (((([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) * ((([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) >= 0) * (([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) &lt;= 1))) + (([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) > 1)))" />
+                            <Stroke color="[CONFIGURATION.theme_color.0]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Group>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="34" endAngle="72" direction="CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="34" endAngle="72" direction="CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ==================== SLOT 3: BOTTOM-LEFT ARC (Default: Nutrition) ==================== -->
+        <ComplicationSlot
+            slotId="3"
+            name="slot_3_name"
+            displayName="slot_3_name"
+            x="0" y="0" width="450" height="450"
+            supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.NutritionComplicationService"
+                primaryProviderType="RANGED_VALUE"
+                defaultSystemProvider="STEP_COUNT"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingArc centerX="225" centerY="225" width="440" height="440" thickness="76" isRoundEdge="TRUE" startAngle="210" endAngle="267" direction="CLOCKWISE" />
+            <Complication type="RANGED_VALUE">
+                <Group x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="65" />
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="213.4" endAngle="264.3">
+                            <Stroke color="[CONFIGURATION.theme_color.2]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_VALUE] > [COMPLICATION.RANGED_VALUE_MIN]) * 255" />
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="264.3" endAngle="213.4" direction="COUNTER_CLOCKWISE">
+                            <Transform target="endAngle" value="264.3 - 50.9 * (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) * (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) >= 0) * ((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) &lt;= 1))) + (((([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / (([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) + ([COMPLICATION.RANGED_VALUE_MAX] == [COMPLICATION.RANGED_VALUE_MIN]))) > 1)))" />
+                            <Stroke color="[CONFIGURATION.theme_color.0]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Group>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="250" endAngle="213" direction="COUNTER_CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <Group x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="65" />
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="213.4" endAngle="264.3">
+                            <Stroke color="[CONFIGURATION.theme_color.2]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                    <PartDraw x="0" y="0" width="450" height="450">
+                        <Transform target="alpha" value="([COMPLICATION.GOAL_PROGRESS_VALUE] > 0) * 255" />
+                        <Arc centerX="225" centerY="225" width="409" height="409" startAngle="264.3" endAngle="213.4" direction="COUNTER_CLOCKWISE">
+                            <Transform target="endAngle" value="264.3 - 50.9 * (((([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) * ((([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) >= 0) * (([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) &lt;= 1))) + (([COMPLICATION.GOAL_PROGRESS_VALUE] / ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] + ([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE] == 0))) > 1)))" />
+                            <Stroke color="[CONFIGURATION.theme_color.0]" thickness="11.7" cap="ROUND" />
+                        </Arc>
+                    </PartDraw>
+                </Group>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="250" endAngle="213" direction="COUNTER_CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <TextCircular centerX="225" centerY="225" width="365" height="365" startAngle="250" endAngle="213" direction="COUNTER_CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="16" color="#FFD4ECF6">
+                            <Template>%s: %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ==================== SLOT 4: BOTTOM CURVED FOOTER (Default: Pilot Status) ==================== -->
+        <ComplicationSlot
+            slotId="4"
+            name="slot_4_name"
+            displayName="slot_4_name"
+            x="0" y="0" width="450" height="450"
+            supportedTypes="LONG_TEXT SHORT_TEXT EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.PlayerStatusComplicationService"
+                primaryProviderType="LONG_TEXT"
+                defaultSystemProvider="DATE"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingArc centerX="225" centerY="225" width="432" height="432" thickness="36" isRoundEdge="TRUE" startAngle="152" endAngle="208" direction="CLOCKWISE" />
+            <Complication type="LONG_TEXT">
+                <PartImage x="139" y="405" width="14" height="14" angle="23" tintColor="#FFA8DCEB">
+                    <Variant mode="AMBIENT" target="alpha" value="90" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="90" />
+                    <TextCircular centerX="225" centerY="225" width="405" height="405" startAngle="199" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="10.5" color="#FFB8D2DF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+            <Complication type="SHORT_TEXT">
+                <PartImage x="139" y="405" width="14" height="14" angle="23" tintColor="#FFA8DCEB">
+                    <Variant mode="AMBIENT" target="alpha" value="90" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="90" />
+                    <TextCircular centerX="225" centerY="225" width="405" height="405" startAngle="199" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+                        <Font family="chakra_petch_bold" size="10.5" color="#FFB8D2DF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </TextCircular>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ==================== SLOT 5: UPPER-LEFT POD (Default: Health) ==================== -->
+        <ComplicationSlot
+            slotId="5"
+            name="slot_5_name"
+            displayName="slot_5_name"
+            x="42" y="153" width="96" height="68"
+            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HealthComplicationService"
+                primaryProviderType="SHORT_TEXT"
+                defaultSystemProvider="WATCH_BATTERY"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingRoundBox x="0" y="0" width="96" height="68" cornerRadius="5" />
+            <Complication type="SHORT_TEXT">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_upper_left" />
+                </PartImage>
+                <PartImage x="30" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="8" y="38" width="72" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="17" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="RANGED_VALUE">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_upper_left" />
+                </PartImage>
+                <PartImage x="30" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="8" y="38" width="72" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="17" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_upper_left" />
+                </PartImage>
+                <PartText x="8" y="23" width="72" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="17" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ==================== SLOT 6: UPPER-RIGHT POD (Default: Hydration) ==================== -->
+        <ComplicationSlot
+            slotId="6"
+            name="slot_6_name"
+            displayName="slot_6_name"
+            x="312" y="153" width="96" height="68"
+            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HydrationComplicationService"
+                primaryProviderType="SHORT_TEXT"
+                defaultSystemProvider="STEP_COUNT"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingRoundBox x="0" y="0" width="96" height="68" cornerRadius="5" />
+            <Complication type="SHORT_TEXT">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_upper_right" />
+                </PartImage>
+                <PartImage x="38" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="16" y="38" width="72" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="17" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="RANGED_VALUE">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_upper_right" />
+                </PartImage>
+                <PartImage x="38" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="16" y="38" width="72" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="17" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_upper_right" />
+                </PartImage>
+                <PartText x="16" y="23" width="72" height="24">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="17" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ==================== SLOT 7: LOWER-LEFT POD (Default: Heart Rate) ==================== -->
+        <ComplicationSlot
+            slotId="7"
+            name="slot_7_name"
+            displayName="slot_7_name"
+            x="42" y="229" width="96" height="68"
+            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HeartRateComplicationService"
+                primaryProviderType="SHORT_TEXT"
+                defaultSystemProvider="DAY_OF_WEEK"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingRoundBox x="0" y="0" width="96" height="68" cornerRadius="5" />
+            <Complication type="SHORT_TEXT">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_lower_left" />
+                </PartImage>
+                <PartImage x="30" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="6" y="38" width="76" height="22">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="15" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="RANGED_VALUE">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_lower_left" />
+                </PartImage>
+                <PartImage x="30" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="6" y="38" width="76" height="22">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="15" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_lower_left" />
+                </PartImage>
+                <PartText x="6" y="23" width="76" height="22">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Text align="CENTER" maxLines="1">
+                        <Font family="chakra_petch_bold" size="15" color="#FFF2FBFF">
+                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                        </Font>
+                    </Text>
+                </PartText>
+            </Complication>
+        </ComplicationSlot>
+
+        <!-- ==================== SLOT 8: LOWER-RIGHT POD (Default: Environment) ==================== -->
+        <ComplicationSlot
+            slotId="8"
+            name="slot_8_name"
+            displayName="slot_8_name"
+            x="312" y="229" width="96" height="68"
+            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            <DefaultProviderPolicy
+                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.EnvironmentComplicationService"
+                primaryProviderType="SHORT_TEXT"
+                defaultSystemProvider="DATE"
+                defaultSystemProviderType="SHORT_TEXT" />
+            <BoundingRoundBox x="0" y="0" width="96" height="68" cornerRadius="5" />
+            <Complication type="SHORT_TEXT">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_lower_right" />
+                </PartImage>
+                <PartImage x="38" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <Condition>
+                    <Expressions>
+                        <Expression name="isSafe"><![CDATA[[COMPLICATION.TEXT] == "SAFE"]]></Expression>
+                        <Expression name="isHazard"><![CDATA[[COMPLICATION.TEXT] == "HAZARD"]]></Expression>
+                    </Expressions>
+                    <Compare expression="isSafe">
+                        <PartText x="16" y="38" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="16" color="#FF3EE8AC">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="isHazard">
+                        <PartText x="16" y="38" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="15" color="#FFFF5A5F">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="16" y="38" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="16" color="#FFF2FBFF">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="RANGED_VALUE">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_lower_right" />
+                </PartImage>
+                <PartImage x="38" y="10" width="28" height="28" tintColor="#FFE4F8FF">
+                    <Variant mode="AMBIENT" target="alpha" value="130" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <Condition>
+                    <Expressions>
+                        <Expression name="isSafe"><![CDATA[[COMPLICATION.TEXT] == "SAFE"]]></Expression>
+                        <Expression name="isHazard"><![CDATA[[COMPLICATION.TEXT] == "HAZARD"]]></Expression>
+                    </Expressions>
+                    <Compare expression="isSafe">
+                        <PartText x="16" y="38" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="16" color="#FF3EE8AC">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="isHazard">
+                        <PartText x="16" y="38" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="15" color="#FFFF5A5F">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="16" y="38" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="16" color="#FFF2FBFF">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+            <Complication type="GOAL_PROGRESS">
+                <PartImage x="0" y="0" width="96" height="68">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="pod_lower_right" />
+                </PartImage>
+                <Condition>
+                    <Expressions>
+                        <Expression name="isSafe"><![CDATA[[COMPLICATION.TEXT] == "SAFE"]]></Expression>
+                        <Expression name="isHazard"><![CDATA[[COMPLICATION.TEXT] == "HAZARD"]]></Expression>
+                    </Expressions>
+                    <Compare expression="isSafe">
+                        <PartText x="16" y="23" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="16" color="#FF3EE8AC">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="isHazard">
+                        <PartText x="16" y="23" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="15" color="#FFFF5A5F">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartText x="16" y="23" width="72" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="130" />
+                            <Text align="CENTER" maxLines="1">
+                                <Font family="chakra_petch_bold" size="16" color="#FFF2FBFF">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                        </PartText>
+                    </Default>
+                </Condition>
+            </Complication>
+        </ComplicationSlot>
+    </Scene>
+</WatchFace>

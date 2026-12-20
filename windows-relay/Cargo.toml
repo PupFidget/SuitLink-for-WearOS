@@ -1,0 +1,51 @@
+[package]
+name = "sc-wear-relay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Low-profile Windows telemetry relay bridging Star Citizen 5.0 LIVE player telemetry to an Android Phone Companion over encrypted LAN WebSocket."
+license = "MIT"
+
+[dependencies]
+sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-field-catalog = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+
+tokio = { version = "1.44", features = ["macros", "rt-multi-thread", "net", "sync", "time", "signal", "io-util"] }
+tokio-tungstenite = "0.26"
+tokio-rustls = "0.26"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2.2"
+rcgen = "0.13"
+futures-util = "0.3"
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+clap = { version = "4.5", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2.0"
+
+subtle = "2.6"
+rand = "0.9"
+sha2 = "0.10"
+hex = "0.4"
+qrcode = "0.14"
+local-ip-address = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_System_Memory",
+] }
+
+[dev-dependencies]
+sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

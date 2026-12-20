@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SuitLink</string>
+    <string name="widget_label">Bio Status</string>
+    <string name="widget_description">Glanceable Star Citizen player vitals and atmosphere status</string>
+    <string name="comp_health">SuitLink Health</string>
+    <string name="comp_oxygen">SuitLink Blood O2</string>
+    <string name="comp_heart_rate">SuitLink Heart Rate</string>
+    <string name="comp_hydration">SuitLink Hydration</string>
+    <string name="comp_nutrition">SuitLink Nutrition</string>
+    <string name="comp_environment">SuitLink Environment</string>
+    <string name="comp_location">SuitLink Location / Contract</string>
+    <string name="comp_player_status">SuitLink Pilot Status</string>
+</resources>

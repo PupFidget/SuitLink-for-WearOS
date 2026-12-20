@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug-build-only receiver for CIG sc-telemetry-mock QA testing; excluded from release APKs. -->
+    <application>
+        <receiver
+            android:name=".debug.DebugTelemetryReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.unofficial.mobiglas.DEBUG_INJECT_SNAPSHOT" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

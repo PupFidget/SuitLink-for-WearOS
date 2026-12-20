@@ -1,14 +1,8 @@
-# Agent & internal reference files
+# Agent & internal reference files (never stage or push)
 .agents/
 skills-lock.json
 docs/reference/
 docs/style-reference/
-
-# Local test suites (kept on local disk, excluded from public repo)
-tests/
-pc-bridge/tests/
-ha-app/tests/
-windows-app/tests/
 
 # Secrets, local configs & telemetry captures
 .env
@@ -18,49 +12,42 @@ windows-app/tests/
 *.capture
 config.json
 config.local.*
+keystore.properties
 *.bak
 *.key
 *.pem
 *.pfx
 *.crt
+*.jks
+*.keystore
 USER.cfg
 
-# Python / PyInstaller
-__pycache__/
-.venv/
-venv/
-*.pyc
-*.pyo
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-build/
-dist/
-*.egg-info/
-node_modules/
+# Rust (windows-relay)
+target/
+**/*.rs.bk
 
-# C# / .NET / WiX
-bin/
-obj/
-.vs/
-*.user
-*.suo
-*.msi
-*.wixpdb
-*.wixobj
-TestResults/
-windows-app/artifacts/
-windows-installer/staging/
-windows-installer/dist/
+# Android / Gradle / Kotlin (android/)
+.gradle/
+local.properties
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+.cxx/
+captures/
+*.hprof
+
+# Release bundles & local design debug overlays
+dist/
+docs/design/geometry-protractor.png
 
 # IDE & OS noise
 .vscode/
 .idea/
+*.iml
 .DS_Store
 Thumbs.db
 desktop.ini
 *.log
 logs/
-
-# Design source files
-SC2M-github-banner.af
