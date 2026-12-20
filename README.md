@@ -8,6 +8,12 @@ An unofficial companion app, watch face, and quick-glance widget for Wear OS tha
 
 > This project is unofficial and independent. Roberts Space Industries and Cloud Imperium Games do not endorse or support it.
 
+## Screenshots
+
+| Watch Face (`SuitLink HUD`) | Physical Status | Suit & Environment | Location & Contract |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/watch-face.png" width="180" alt="SuitLink HUD watch face" /> | <img src="docs/screenshots/wear-app-physical.png" width="180" alt="SuitLink Wear OS app - Physical Status" /> | <img src="docs/screenshots/wear-app-environment.png" width="180" alt="SuitLink Wear OS app - Suit & Environment" /> | <img src="docs/screenshots/wear-app-location.png" width="180" alt="SuitLink Wear OS app - Location & Contract" /> |
+
 ## Quick Start
 
 1. Open Star Citizen 5.0 LIVE and open **Options > Comms, FOIP, VR & Head Tracking**.
