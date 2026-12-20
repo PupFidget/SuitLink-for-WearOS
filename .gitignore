@@ -23,10 +23,6 @@ keystore.properties
 *.keystore
 USER.cfg
 
-# Rust (windows-relay)
-target/
-**/*.rs.bk
-
 # Android / Gradle / Kotlin (android/)
 .gradle/
 local.properties

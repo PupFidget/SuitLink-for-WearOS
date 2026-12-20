@@ -192,12 +192,17 @@ data class PlayerTelemetrySnapshot(
 }
 
 @Serializable
-data class PairingPayload(
+data class GameConnectionConfig(
     val host: String,
-    val port: Int,
-    val token: String,
-    val certSha256: String,
-)
+    val port: Int = DEFAULT_SC_GRPC_PORT,
+    val passphrase: String,
+) {
+    override fun toString(): String = "GameConnectionConfig(host=$host, port=$port, passphrase=[REDACTED])"
+
+    companion object {
+        const val DEFAULT_SC_GRPC_PORT = 2942
+    }
+}
 
 object DataLayerPaths {
     const val CAPABILITY_WEAR_HUD = "mobiglas_wear_hud"

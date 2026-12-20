@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -53,30 +55,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.unofficial.mobiglas.phone.bridge.LanHostValidator
 import com.unofficial.mobiglas.protocol.ConnectionState
+import com.unofficial.mobiglas.protocol.GameConnectionConfig
 import com.unofficial.mobiglas.protocol.MobiGlasConfig
-import com.unofficial.mobiglas.protocol.PairingPayload
-import com.unofficial.mobiglas.protocol.PlayerStatId
 import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
-import com.unofficial.mobiglas.protocol.ProtocolJson
 import com.unofficial.mobiglas.protocol.ThemePreset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhoneCompanionApp(
-    pairing: PairingPayload?,
+    connection: GameConnectionConfig?,
     bridgeRunning: Boolean,
     connectedWatches: Int,
     snapshot: PlayerTelemetrySnapshot,
     config: MobiGlasConfig,
-    onSavePairing: (PairingPayload) -> Unit,
-    onClearPairing: () -> Unit,
+    onSaveConnection: (GameConnectionConfig) -> Unit,
+    onClearConnection: () -> Unit,
     onToggleBridge: (Boolean) -> Unit,
     onUpdateConfig: ((MobiGlasConfig) -> MobiGlasConfig) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var showPairingDialog by rememberSaveable { mutableStateOf(false) }
+    var showConnectionDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -134,12 +137,12 @@ fun PhoneCompanionApp(
         ) {
             when (selectedTab) {
                 0 -> LinkTab(
-                    pairing = pairing,
+                    connection = connection,
                     bridgeRunning = bridgeRunning,
                     connectedWatches = connectedWatches,
                     snapshot = snapshot,
-                    onOpenPairingDialog = { showPairingDialog = true },
-                    onClearPairing = onClearPairing,
+                    onOpenConnectionDialog = { showConnectionDialog = true },
+                    onClearConnection = onClearConnection,
                     onToggleBridge = onToggleBridge,
                 )
                 1 -> ThemeTab(config = config, onUpdateConfig = onUpdateConfig)
@@ -149,12 +152,13 @@ fun PhoneCompanionApp(
         }
     }
 
-    if (showPairingDialog) {
-        PairingDialog(
-            onDismiss = { showPairingDialog = false },
-            onPair = { payload ->
-                onSavePairing(payload)
-                showPairingDialog = false
+    if (showConnectionDialog) {
+        GameConnectionDialog(
+            initial = connection,
+            onDismiss = { showConnectionDialog = false },
+            onSave = { cfg ->
+                onSaveConnection(cfg)
+                showConnectionDialog = false
             },
         )
     }
@@ -162,12 +166,12 @@ fun PhoneCompanionApp(
 
 @Composable
 private fun LinkTab(
-    pairing: PairingPayload?,
+    connection: GameConnectionConfig?,
     bridgeRunning: Boolean,
     connectedWatches: Int,
     snapshot: PlayerTelemetrySnapshot,
-    onOpenPairingDialog: () -> Unit,
-    onClearPairing: () -> Unit,
+    onOpenConnectionDialog: () -> Unit,
+    onClearConnection: () -> Unit,
     onToggleBridge: (Boolean) -> Unit,
 ) {
     LazyColumn(
@@ -183,16 +187,16 @@ private fun LinkTab(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("PC Relay & Watch Status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Star Citizen PC & Watch Status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         text = when (snapshot.connectionState) {
                             ConnectionState.ACTIVE -> "Live: Star Citizen 5.0 LIVE active"
                             ConnectionState.INCAPACITATED -> "Alert: Character incapacitated"
                             ConnectionState.STANDBY_FRONT_END -> "Standby: Star Citizen in main menu"
                             ConnectionState.STANDBY_LOADING -> "Standby: Loading into universe"
-                            ConnectionState.CONNECTING -> "Connecting to Windows PC relay..."
-                            ConnectionState.UNAUTHENTICATED -> "Auth failed: re-pair or check PC passphrase"
-                            ConnectionState.DISCONNECTED -> if (bridgeRunning) "Waiting for Windows relay..." else "Bridge stopped"
+                            ConnectionState.CONNECTING -> "Connecting to Star Citizen..."
+                            ConnectionState.UNAUTHENTICATED -> "Auth failed: check Game Telemetry Passphrase"
+                            ConnectionState.DISCONNECTED -> if (bridgeRunning) "Waiting for Star Citizen..." else "Bridge stopped"
                         },
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -208,12 +212,12 @@ private fun LinkTab(
                     ) {
                         Button(
                             onClick = { onToggleBridge(!bridgeRunning) },
-                            enabled = pairing != null,
+                            enabled = connection != null,
                         ) {
                             Text(if (bridgeRunning) "Stop Bridge" else "Start Bridge")
                         }
-                        OutlinedButton(onClick = onOpenPairingDialog) {
-                            Text(if (pairing == null) "Pair PC Relay" else "Re-Pair")
+                        OutlinedButton(onClick = onOpenConnectionDialog) {
+                            Text(if (connection == null) "Connect PC" else "Edit PC")
                         }
                     }
                 }
@@ -227,24 +231,41 @@ private fun LinkTab(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Paired Windows PC", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    if (pairing == null) {
+                    Text("Gaming PC Connection", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    if (connection == null) {
                         Text(
-                            "Run `sc-wear-relay --show-pairing` on your Windows PC, then enter or paste the pairing payload here. The Star Citizen Game Telemetry Passphrase always stays on your Windows PC.",
+                            "In Star Citizen: Options > Comms, FOIP, VR & Head Tracking. Set Game Telemetry = Yes, Local Services Access = External, and Game Telemetry Actions = No. Then tap Connect PC and enter your PC's LAN IP and passphrase.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
-                        Text("Endpoint: wss://${pairing.host}:${pairing.port}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Endpoint: grpc://${connection.host}:${connection.port}", style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "Pinned Cert SHA-256: ${pairing.certSha256.take(16)}...",
+                            "Passphrase: stored securely in Android Keystore (never sent to watch)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(onClick = onClearPairing) {
-                            Text("Unpair PC", color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = onClearConnection) {
+                            Text("Disconnect PC", color = MaterialTheme.colorScheme.error)
                         }
                     }
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Trusted Network Advisory", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Star Citizen's External gRPC service is unencrypted. Keep Game Telemetry Actions set to No and use this only on a trusted private Wi-Fi or VPN. SuitLink restricts connections to private LAN/VPN addresses.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -478,10 +499,10 @@ private fun AboutTab() {
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Open Source Licenses", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text("• Star Citizen SDK crates (sc-5.0.4): Star Citizen Developer Terms and Licence", style = MaterialTheme.typography.bodySmall)
+                    Text("• Star Citizen Telemetry Schema (sc.game.telemetry.v1, sc-5.0.4): Star Citizen Developer Terms and Licence", style = MaterialTheme.typography.bodySmall)
                     Text("• AndroidX Compose, Wear Compose M3, DataStore, Lifecycle: Apache-2.0", style = MaterialTheme.typography.bodySmall)
                     Text("• Kotlin, Coroutines, Serialization: Apache-2.0", style = MaterialTheme.typography.bodySmall)
-                    Text("• OkHttp: Apache-2.0", style = MaterialTheme.typography.bodySmall)
+                    Text("• gRPC-OkHttp & gRPC-Stub: Apache-2.0", style = MaterialTheme.typography.bodySmall)
                     Text("• Google Play Services Wearable: Android SDK License", style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -511,41 +532,64 @@ private fun SettingToggleRow(
 }
 
 @Composable
-private fun PairingDialog(
+private fun GameConnectionDialog(
+    initial: GameConnectionConfig?,
     onDismiss: () -> Unit,
-    onPair: (PairingPayload) -> Unit,
+    onSave: (GameConnectionConfig) -> Unit,
 ) {
-    var host by remember { mutableStateOf("") }
-    var port by remember { mutableStateOf("8443") }
-    var token by remember { mutableStateOf("") }
-    var certSha256 by remember { mutableStateOf("") }
-    var rawJson by remember { mutableStateOf("") }
+    var host by remember { mutableStateOf(initial?.host.orEmpty()) }
+    var port by remember { mutableStateOf((initial?.port ?: GameConnectionConfig.DEFAULT_SC_GRPC_PORT).toString()) }
+    var passphrase by remember { mutableStateOf(initial?.passphrase.orEmpty()) }
+    var showPassphrase by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pair Windows PC Relay") },
+        title = { Text("Connect to Star Citizen PC") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Set Game Telemetry = Yes, Local Services Access = External, and Game Telemetry Actions = No in Star Citizen.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 OutlinedTextField(
-                    value = rawJson,
-                    onValueChange = { text ->
-                        rawJson = text
-                        ProtocolJson.decodePairingUri(text)?.let { parsed ->
-                            host = parsed.host
-                            port = parsed.port.toString()
-                            token = parsed.token
-                            certSha256 = parsed.certSha256
-                            errorText = null
-                        }
+                    value = host,
+                    onValueChange = {
+                        host = it
+                        errorText = null
                     },
-                    label = { Text("Paste QR JSON (optional)") },
+                    label = { Text("Gaming PC LAN IP or Hostname") },
+                    placeholder = { Text("192.168.1.50") },
                     singleLine = true,
                 )
-                OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text("PC LAN IP") }, singleLine = true)
-                OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text("Port (default 8443)") }, singleLine = true)
-                OutlinedTextField(value = token, onValueChange = { token = it }, label = { Text("Pairing Token") }, singleLine = true)
-                OutlinedTextField(value = certSha256, onValueChange = { certSha256 = it }, label = { Text("Cert SHA-256 (64 hex)") }, singleLine = true)
+                OutlinedTextField(
+                    value = port,
+                    onValueChange = {
+                        port = it
+                        errorText = null
+                    },
+                    label = { Text("Port (default 2942)") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = passphrase,
+                    onValueChange = {
+                        passphrase = it
+                        errorText = null
+                    },
+                    label = { Text("Game Telemetry Passphrase") },
+                    singleLine = true,
+                    visualTransformation = if (showPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showPassphrase = !showPassphrase }) {
+                            Icon(
+                                imageVector = if (showPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showPassphrase) "Hide passphrase" else "Show passphrase",
+                            )
+                        }
+                    },
+                )
                 if (errorText != null) {
                     Text(errorText!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -554,19 +598,18 @@ private fun PairingDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val parsedPort = port.toIntOrNull()
-                    val cleanCert = certSha256.trim().lowercase()
-                    when {
-                        host.isBlank() -> errorText = "Enter PC LAN IP"
-                        parsedPort == null || parsedPort !in 1024..65535 -> errorText = "Invalid port"
-                        token.trim().length < 16 -> errorText = "Invalid pairing token"
-                        cleanCert.length != 64 || !cleanCert.all { it in '0'..'9' || it in 'a'..'f' } ->
-                            errorText = "Cert SHA-256 must be 64 hex characters"
-                        else -> onPair(PairingPayload(host.trim(), parsedPort, token.trim(), cleanCert))
+                    val parsedPort = port.trim().toIntOrNull()
+                    if (parsedPort == null) {
+                        errorText = "Enter a valid port number (1024–65535)."
+                        return@Button
                     }
+                    val candidate = GameConnectionConfig(host = host, port = parsedPort, passphrase = passphrase)
+                    LanHostValidator.validateConfig(candidate)
+                        .onSuccess { valid -> onSave(valid) }
+                        .onFailure { err -> errorText = err.message }
                 },
             ) {
-                Text("Save Pairing")
+                Text("Save")
             }
         },
         dismissButton = {

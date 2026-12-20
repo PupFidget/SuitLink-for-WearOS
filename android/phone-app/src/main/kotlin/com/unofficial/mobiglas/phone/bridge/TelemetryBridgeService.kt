@@ -11,7 +11,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.unofficial.mobiglas.phone.MainActivity
 import com.unofficial.mobiglas.phone.data.PhoneConfigRepository
-import com.unofficial.mobiglas.phone.data.SecurePairingStore
+import com.unofficial.mobiglas.phone.data.SecureConnectionStore
 import com.unofficial.mobiglas.protocol.ConnectionState
 import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,19 +22,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service bridging Windows PC Relay (`wss://`) -> Android Phone -> Wear OS Data Layer.
+ * Foreground service bridging Star Citizen 5.0 External gRPC -> Android Phone -> Wear OS Data Layer.
  */
 class TelemetryBridgeService : LifecycleService() {
 
-    private val telemetrySource: TelemetrySource = PinnedWssTelemetrySource()
+    private val telemetrySource: TelemetrySource = DirectScGrpcTelemetrySource()
     private lateinit var wearBridge: WearBridgeClient
-    private lateinit var pairingStore: SecurePairingStore
+    private lateinit var connectionStore: SecureConnectionStore
     private lateinit var configRepo: PhoneConfigRepository
 
     override fun onCreate() {
         super.onCreate()
         wearBridge = WearBridgeClient(this)
-        pairingStore = SecurePairingStore(this)
+        connectionStore = SecureConnectionStore(this)
         configRepo = PhoneConfigRepository(this)
         ensureChannel()
     }
@@ -46,17 +46,17 @@ class TelemetryBridgeService : LifecycleService() {
             return START_NOT_STICKY
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification("Connecting to Windows relay..."))
+        startForeground(NOTIFICATION_ID, buildNotification("Connecting to Star Citizen..."))
         _isRunning.value = true
 
         lifecycleScope.launch {
-            val pairing = pairingStore.pairingFlow.first()
-            if (pairing == null) {
+            val connection = connectionStore.connectionFlow.first()
+            if (connection == null) {
                 stopBridge()
                 return@launch
             }
             wearBridge.pushConfig(configRepo.current())
-            telemetrySource.start(lifecycleScope, pairing)
+            telemetrySource.start(lifecycleScope, connection)
             telemetrySource.snapshots.collectLatest { snap ->
                 _latestSnapshot.value = snap
                 updateNotification(statusSummary(snap.connectionState))
@@ -85,9 +85,9 @@ class TelemetryBridgeService : LifecycleService() {
         ConnectionState.INCAPACITATED -> "Alert: Character incapacitated"
         ConnectionState.STANDBY_FRONT_END -> "Standby — Star Citizen in menu"
         ConnectionState.STANDBY_LOADING -> "Standby — Loading"
-        ConnectionState.CONNECTING -> "Connecting to Windows relay..."
-        ConnectionState.UNAUTHENTICATED -> "Pairing token rejected — re-pair PC"
-        ConnectionState.DISCONNECTED -> "Disconnected from Windows relay"
+        ConnectionState.CONNECTING -> "Connecting to Star Citizen..."
+        ConnectionState.UNAUTHENTICATED -> "Passphrase rejected — update in SuitLink"
+        ConnectionState.DISCONNECTED -> "Disconnected from Star Citizen"
     }
 
     private fun ensureChannel() {
@@ -117,7 +117,7 @@ class TelemetryBridgeService : LifecycleService() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("Project mobiGlas Bridge")
+            .setContentTitle("SuitLink Telemetry Bridge")
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(openIntent)

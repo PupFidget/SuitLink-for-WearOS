@@ -14,3 +14,11 @@
 -keepclassmembers class com.unofficial.mobiglas.protocol.** {
     *** Companion;
 }
+
+# gRPC-OkHttp minimal rules for R8 release builds
+-dontwarn javax.annotation.**
+-dontwarn org.codehaus.mojo.animal_sniffer.**
+-dontwarn io.perfmark.**
+-dontwarn com.google.errorprone.**
+-keep class io.grpc.okhttp.OkHttpChannelProvider { *; }
+-keep class io.grpc.internal.DnsNameResolverProvider { *; }

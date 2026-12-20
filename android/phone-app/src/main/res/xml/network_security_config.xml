@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Disallow cleartext HTTP/WS globally; PC Relay uses encrypted wss:// with pinned cert SHA-256 -->
+    <!-- Arbitrary HTTP/WS cleartext stays blocked. Direct Star Citizen LAN gRPC connects
+         via OkHttpChannelBuilder.usePlaintext() gated by LanHostValidator (private LAN/VPN only). -->
     <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

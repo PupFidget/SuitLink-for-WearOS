@@ -30,9 +30,4 @@ object ProtocolJson {
 
     fun decodeConfig(bytes: ByteArray): MobiGlasConfig =
         codec.decodeFromString(bytes.decodeToString())
-
-    fun decodePairingUri(raw: String): PairingPayload? {
-        val trimmed = raw.trim()
-        return runCatching { codec.decodeFromString<PairingPayload>(trimmed) }.getOrNull()
-    }
 }

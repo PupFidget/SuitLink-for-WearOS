@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0-alpha] - 2026-12-20
+
+> **Work in Progress:** Alpha prerelease migrating to direct Star Citizen 5.0 External gRPC in the Android Phone Companion app. Not recommended for everyday installation or use yet.
+
+### Changed
+- **Direct Star Citizen 5.0 External gRPC (`android/phone-app/`, `android/shared-protocol/`):** Replaced the Windows relay bridge with direct gRPC streaming (`io.grpc:grpc-okhttp` + `io.grpc:grpc-stub`, `sc.game.telemetry.v1.GameTelemetryService/TelemetryStream`, port `2942`) inside the Android Phone Companion app using Star Citizen's **Local Services Access = External** setting (`grpc.client.server.external = 1`). Added a zero-dependency player-only Proto3 decoder (`ScTelemetryProtoDecoder`), Kotlin 20 Hz → 2 Hz quantized coalescer with contract revision caching (`PlayerSnapshotCoalescer`), private LAN/VPN host allowlist (`LanHostValidator`), Android Keystore `AES/GCM` storage for `GameConnectionConfig` (`SecureConnectionStore`), immediate abort on `UNAUTHENTICATED`, and an in-app trusted-network advisory.
+- **Docs & Skills:** Updated `README.md`, `PRIVACY_POLICY.md`, `NOTICE`, `THIRD_PARTY_LICENSES.md`, `.gitignore`, `.agents/skills/security-hardening/SKILL.md`, and `.agents/skills/wear-telemetry-transport/SKILL.md` for the pure Android + Wear OS direct-gRPC architecture.
+
+### Removed
+- **Windows Telemetry Relay (`windows-relay/`):** Removed the Rust relay project, `PinnedWssClient`, `SecurePairingStore`, and `PairingPayload` now that the Android Phone Companion connects directly to Star Citizen.
+
 ## [0.1.0-alpha] - 2026-12-20
 
 > **Work in Progress:** Initial unfinished alpha release compiled for early review. Not recommended for everyday installation or use yet.

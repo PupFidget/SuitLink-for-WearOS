@@ -7,7 +7,7 @@ import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.unofficial.mobiglas.protocol.PairingPayload
+import com.unofficial.mobiglas.protocol.GameConnectionConfig
 import com.unofficial.mobiglas.protocol.ProtocolJson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -18,31 +18,31 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-private val Context.pairingDataStore by preferencesDataStore(name = "mobiglas_secure_pairing")
+private val Context.connectionDataStore by preferencesDataStore(name = "suitlink_secure_connection")
 
 /**
- * Encrypts the PC relay pairing token and pinned TLS SHA-256 fingerprint using Android Keystore
- * AES/GCM/NoPadding. Never stores the Star Citizen Game Telemetry Passphrase.
+ * Encrypts the Star Citizen PC host, port, and Game Telemetry Passphrase using
+ * Android Keystore AES/GCM/NoPadding. The passphrase is never sent to the watch.
  */
-class SecurePairingStore(private val context: Context) {
+class SecureConnectionStore(private val context: Context) {
 
-    private val encryptedKey = stringPreferencesKey("pairing_blob_v1")
+    private val encryptedKey = stringPreferencesKey("game_connection_blob_v2")
 
-    val pairingFlow: Flow<PairingPayload?> = context.pairingDataStore.data.map { prefs ->
+    val connectionFlow: Flow<GameConnectionConfig?> = context.connectionDataStore.data.map { prefs ->
         val encoded = prefs[encryptedKey] ?: return@map null
         runCatching { decrypt(encoded) }
-            .mapCatching { ProtocolJson.codec.decodeFromString<PairingPayload>(it) }
+            .mapCatching { ProtocolJson.codec.decodeFromString<GameConnectionConfig>(it) }
             .getOrNull()
     }
 
-    suspend fun savePairing(payload: PairingPayload) {
-        val json = ProtocolJson.codec.encodeToString(payload)
+    suspend fun saveConnection(config: GameConnectionConfig) {
+        val json = ProtocolJson.codec.encodeToString(config)
         val encrypted = encrypt(json)
-        context.pairingDataStore.edit { it[encryptedKey] = encrypted }
+        context.connectionDataStore.edit { it[encryptedKey] = encrypted }
     }
 
-    suspend fun clearPairing() {
-        context.pairingDataStore.edit { it.remove(encryptedKey) }
+    suspend fun clearConnection() {
+        context.connectionDataStore.edit { it.remove(encryptedKey) }
     }
 
     private fun getOrCreateKey(): SecretKey {
@@ -87,7 +87,7 @@ class SecurePairingStore(private val context: Context) {
 
     private companion object {
         const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-        const val KEY_ALIAS = "mobiglas_pairing_aes256_v1"
+        const val KEY_ALIAS = "suitlink_connection_aes256_v2"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
     }
 }

@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import com.unofficial.mobiglas.phone.bridge.TelemetryBridgeService
 import com.unofficial.mobiglas.phone.bridge.WearBridgeClient
 import com.unofficial.mobiglas.phone.data.PhoneConfigRepository
-import com.unofficial.mobiglas.phone.data.SecurePairingStore
+import com.unofficial.mobiglas.phone.data.SecureConnectionStore
 import com.unofficial.mobiglas.phone.ui.PhoneCompanionApp
 import com.unofficial.mobiglas.phone.ui.PhoneMobiGlasTheme
 import com.unofficial.mobiglas.protocol.MobiGlasConfig
@@ -27,13 +27,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val pairingStore = SecurePairingStore(applicationContext)
+        val connectionStore = SecureConnectionStore(applicationContext)
         val configRepo = PhoneConfigRepository(applicationContext)
         val wearBridge = WearBridgeClient(applicationContext)
 
         setContent {
             val scope = rememberCoroutineScope()
-            val pairing by pairingStore.pairingFlow.collectAsState(initial = null)
+            val connection by connectionStore.connectionFlow.collectAsState(initial = null)
             val config by configRepo.configFlow.collectAsState(initial = MobiGlasConfig())
             val bridgeRunning by TelemetryBridgeService.isRunning.collectAsState()
             val snapshot by TelemetryBridgeService.latestSnapshot.collectAsState()
@@ -48,18 +48,18 @@ class MainActivity : ComponentActivity() {
 
             PhoneMobiGlasTheme(config = config) {
                 PhoneCompanionApp(
-                    pairing = pairing,
+                    connection = connection,
                     bridgeRunning = bridgeRunning,
                     connectedWatches = watchCount,
                     snapshot = snapshot,
                     config = config,
-                    onSavePairing = { payload ->
-                        scope.launch { pairingStore.savePairing(payload) }
+                    onSaveConnection = { cfg ->
+                        scope.launch { connectionStore.saveConnection(cfg) }
                     },
-                    onClearPairing = {
+                    onClearConnection = {
                         scope.launch {
                             TelemetryBridgeService.stop(applicationContext)
-                            pairingStore.clearPairing()
+                            connectionStore.clearConnection()
                         }
                     },
                     onToggleBridge = { start ->

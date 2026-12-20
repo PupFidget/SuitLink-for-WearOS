@@ -1,14 +1,14 @@
-Unofficial Star Citizen Companion for Wear OS (Project Name TBA)
+SuitLink for Wear OS
 
 This project is unofficial and independent. It is neither endorsed nor
 supported by Roberts Space Industries or Cloud Imperium Games.
 
-This product includes software developed by Cloud Imperium Games
-(Star Citizen SDK crates `sc-telemetry-client`, `sc-field-catalog`, and
-`sc-telemetry-proto`, tag `sc-5.0.4`).
+This product implements a read-only player-telemetry client for the
+Cloud Imperium Games Star Citizen telemetry schema (`sc.game.telemetry.v1`,
+`cig-oss/starcitizen-sdk` tag `sc-5.0.4`).
 The Star Citizen Developer Terms and Licence in
 LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt covers those CIG SDK
-components.
+components and schema definitions.
 
 Original icons, layouts, and UI artwork in this repository are independently
 created and contain no assets from Cloud Imperium Games.

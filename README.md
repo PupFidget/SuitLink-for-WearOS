@@ -2,7 +2,7 @@
 
 > [!CAUTION]
 > **WORK IN PROGRESS — NOT RECOMMENDED FOR USE YET.**
-> This project is unfinished alpha software (`v0.1.0-alpha`). Features are incomplete, APIs and layouts can change, and bugs are expected. **Do not install or rely on this release for everyday use yet.**
+> This project is unfinished alpha software (`v0.2.0-alpha`). Features are incomplete, APIs and layouts can change, and bugs are expected. **Do not install or rely on this release for everyday use yet.**
 
 An unofficial companion app, watch face, and quick-glance widget for Wear OS that shows live player status from Star Citizen 5.0 LIVE.
 
@@ -16,47 +16,21 @@ An unofficial companion app, watch face, and quick-glance widget for Wear OS tha
 
 ## Quick Start
 
-1. Open Star Citizen 5.0 LIVE and open **Options > Comms, FOIP, VR & Head Tracking**.
-2. Set **Game Telemetry** to **Yes** and copy your **Game Telemetry Passphrase**.
-3. Run the Windows relay configuration wizard on your gaming PC:
-   ```powershell
-   .\sc-wear-relay.exe --configure
-   ```
-   Or build and run it from source:
-   ```powershell
-   cd windows-relay
-   cargo run --release -- --configure
-   ```
-   Use the menu to auto-discover or paste your passphrase, adjust the LAN port, coalesce interval, or max clients, rotate keys, and start the relay.
+1. Open Star Citizen 5.0 LIVE and go to **Options > Comms, FOIP, VR & Head Tracking**.
+2. Configure these settings:
+   - **Game Telemetry:** `Yes`
+   - **Local Services Access:** `External` (`grpc.client.server.external = 1`)
+   - **Game Telemetry Actions:** `No`
+3. Click **Game Telemetry Passphrase** to copy your passphrase.
 4. Install the Android Phone Companion (`phone-app`), Wear OS app (`wear-app`), and Watch Face (`watch-face`) APKs on your devices (Wear OS 5 or later).
-5. Open the Android Phone Companion app, tap **Pair PC Relay**, scan or paste the pairing payload (`sc-wear-relay.exe --show-pairing` or `--show-pairing-json`), and tap **Start Bridge**.
-6. Open **SuitLink** on your watch or select the **SuitLink HUD** watch face in your Wear OS app to view live player vitals, environment readings, location, and tracked contract progress.
-
-## Windows Relay CLI Commands
-
-`sc-wear-relay.exe` stores non-secret settings in `%LOCALAPPDATA%\StarCitizenWearRelay\config.toml` and encrypts secrets with Windows DPAPI.
-
-| Command | Action |
-| --- | --- |
-| `--configure` | Open the interactive setup wizard. |
-| `--status` | Show current settings and secret status (secrets and user paths redacted). |
-| `--auto-discover` | Read `server.game.telemetry.passphrase` from `USER.cfg` and save it with DPAPI. |
-| `--set-passphrase` | Paste the Game Telemetry Passphrase via stdin and save it with DPAPI. |
-| `--show-pairing` | Print the terminal QR code and pairing summary. |
-| `--show-pairing-json` | Print raw JSON pairing details for copy/paste. |
-| `--port <1024-65535>` | Save the LAN `wss://` listen port. |
-| `--coalesce-ms <100-5000>` | Save the minimum interval between snapshots. |
-| `--max-clients <1-8>` | Save the maximum concurrent phone connections. |
-| `--game-dir <PATH>` | Set a custom Star Citizen channel folder for `USER.cfg` discovery. |
-| `--clear-game-dir` | Clear the custom Star Citizen channel folder. |
-| `--rotate-token` | Generate a new phone pairing token (requires re-pairing). |
-| `--rotate-cert` | Generate a new TLS certificate and DPAPI private key (requires re-pairing). |
-| `--reset-config` | Restore default `config.toml` values while keeping saved secrets. |
+5. Open **SuitLink** on your Android phone, tap **Connect PC**, enter your gaming PC's private LAN or VPN IP address (port `2942`) and your Game Telemetry Passphrase, then tap **Save**.
+6. Tap **Start Bridge** on your phone.
+7. Open **SuitLink** on your watch or select the **SuitLink HUD** watch face in your Wear OS app to view live player vitals, environment readings, location, and tracked contract progress.
 
 ## What This Project Includes
 
-- **Windows Telemetry Relay (`windows-relay/`):** A low-RAM Rust relay built on CIG's official `sc-telemetry-client`, `sc-field-catalog`, and `sc-telemetry-proto` crates (`sc-5.0.4`). It connects locally to `127.0.0.1:2942`, encrypts secrets with Windows DPAPI, supports safe `USER.cfg` passphrase auto-discovery, stops retries immediately on `UNAUTHENTICATED`, coalesces 20 Hz frames to 1–2 Hz, and serves the paired Android phone over pinned LAN WebSocket (`wss://`).
-- **Android Phone Companion (`android/phone-app/`):** A Material 3 Expressive Android app that pairs with the Windows relay, stores pairing credentials in Android Keystore, forwards player telemetry to the watch over the Wear OS Data Layer API (Bluetooth LE), and configures Watch App stats, colour themes, units, and haptic alerts.
+- **Android Phone Companion (`android/phone-app/`):** A Material 3 Expressive Android app that connects directly to Star Citizen 5.0 LIVE's External gRPC telemetry stream (`sc.game.telemetry.v1`, port `2942`) over a private LAN or VPN. It stores connection details in Android Keystore (`AES/GCM`), validates hosts against private LAN/VPN ranges, decodes player-only Proto3 frames, coalesces 20 Hz updates down to 1–2 Hz, forwards snapshots to the watch over the Wear OS Data Layer API (Bluetooth LE), and configures Watch App stats, colour themes, units, and haptic alerts.
+- **Shared Telemetry Protocol (`android/shared-protocol/`):** Kotlin serialization models for Star Citizen 5.0 player-only telemetry (`PlayerTelemetrySnapshot`, `GameConnectionConfig`, `MobiGlasConfig`, `ThemePreset`, `AlertConfig`) and zero-sentinel formatting.
 - **Wear OS Watch App (`android/wear-app/`):** A `wear-compose-m3` circular HUD with a 2×3 curved pod grid for **Physical Status** and **Suit & Environment**, a full-width **Location & Contract** page, on-watch settings, rotary crown scrolling, cooldown-gated haptic hazard alerts, and Always-On Display (AOD) support.
 - **Watch Face & Complications (`android/watch-face/` + `android/wear-app/`):** A declarative Watch Face Format (WFF 2+) watch face (**SuitLink HUD**) with 8 editable complication slots (4 solid curved bezel progress arcs and 4 beveled curved HUD pods), center time, date, optional 5-segment watch battery bar, 5 colour themes, and dynamic `<USERNAME> // <STATUS>` footer—editable in the official Wear OS, Pixel Watch, or Galaxy Wearable app. Paired with 8 `SuspendingComplicationDataSourceService` providers (**Health**, **Blood O2**, **Heart Rate**, **Hydration**, **Nutrition (`NTR`)**, **Environment**, **Location/Contract**, and **Player Status**).
 - **Wear OS Quick-Glance Widget (`android/wear-app/`):** A Glance Wear (`GlanceWearWidget`) widget with `TileService` coexistence for Wear OS 5 and 6 devices.
@@ -69,14 +43,18 @@ An unofficial companion app, watch face, and quick-glance widget for Wear OS tha
 
 ## Privacy & Security
 
-- Your Star Citizen Game Telemetry Passphrase stays on your Windows PC (encrypted with Windows DPAPI).
-- Telemetry travels on your local network (PC to phone over SHA-256 certificate-pinned `wss://`) and Bluetooth link (phone to watch over Wear OS Data Layer API).
-- Release APKs in `v0.1.0-alpha` are unsigned alpha builds for inspection and testing only.
+> [!WARNING]
+> **Trusted Network Required:** Star Citizen's built-in External gRPC service (`grpc.client.server.external = 1`) requires your passphrase but sends telemetry over unencrypted HTTP/2 (`h2c`). Use it only on a trusted private Wi-Fi network or VPN, and keep **Game Telemetry Actions** set to **No**.
+
+- SuitLink restricts connections to private LAN and VPN addresses (RFC1918, CGNAT/Tailscale `100.64.0.0/10`, link-local, loopback, single-label hostnames, and `.local`/`.lan`/`.home.arpa`/`.ts.net`).
+- Your Game Telemetry Passphrase is encrypted at rest inside **Android Keystore (`AES/GCM`)** on your phone and stays off your watch.
+- Telemetry travels strictly across your private network (PC to phone) and Bluetooth link (phone to watch over Wear OS Data Layer API).
+- Release APKs in `v0.2.0-alpha` are unsigned alpha builds for inspection and testing only.
 - See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full local-only data policy.
 
 ## Licensing
 
-- Official Star Citizen SDK crates (`sc-5.0.4`) use the **Star Citizen Developer Terms and Licence** — see [LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt](LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt) and [NOTICE](NOTICE).
+- Star Citizen telemetry schema (`sc.game.telemetry.v1`, tag `sc-5.0.4`) uses the **Star Citizen Developer Terms and Licence** — see [LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt](LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt) and [NOTICE](NOTICE).
 - Chakra Petch fonts use the SIL Open Font License 1.1 — see [LICENSES/OFL-1.1-ChakraPetch.txt](LICENSES/OFL-1.1-ChakraPetch.txt).
 - Third-party dependencies are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - This project is free and non-commercial.
