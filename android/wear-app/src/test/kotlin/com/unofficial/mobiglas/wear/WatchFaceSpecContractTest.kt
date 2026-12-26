@@ -136,23 +136,10 @@ class WatchFaceSpecContractTest {
             },
         )
 
-        // Center battery toggle (BooleanConfiguration id="show_center_battery") uses [BATTERY_PERCENT] and 5 segments
+        // Center battery toggle removed in redesigned watch face
         val batteryConfigs = doc.elements("BooleanConfiguration")
             .filter { it.getAttribute("id") == "show_center_battery" }
-        assertTrue("Expected BooleanConfiguration id='show_center_battery'", batteryConfigs.size >= 2)
-        val batterySceneBlock = batteryConfigs.firstOrNull { it.elements("BooleanOption").isNotEmpty() }
-        assertNotNull("Expected scene BooleanConfiguration id='show_center_battery' with BooleanOption", batterySceneBlock)
-        val batteryTrueOption = batterySceneBlock!!.elements("BooleanOption")
-            .firstOrNull { it.getAttribute("id") == "TRUE" }
-        assertNotNull("Expected BooleanOption id='TRUE' for show_center_battery", batteryTrueOption)
-        assertTrue(
-            "Center battery must render [BATTERY_PERCENT]",
-            batteryTrueOption!!.descendantExpressions().contains("[BATTERY_PERCENT]"),
-        )
-        val batterySegmentTransforms = batteryTrueOption.elements("RoundRectangle")
-            .flatMap { it.elements("Transform") }
-            .filter { it.getAttribute("target") == "alpha" && it.getAttribute("value").contains("[BATTERY_PERCENT]") }
-        assertEquals("Expected 5 battery segment alpha transforms", 5, batterySegmentTransforms.size)
+        assertTrue("show_center_battery must be removed from watchface.xml", batteryConfigs.isEmpty())
 
         // Curved top header SUITLINK // PHYSICAL STATUS
         assertTrue(
@@ -176,15 +163,22 @@ class WatchFaceSpecContractTest {
             },
         )
 
-        // 5 <ColorConfiguration> presets preserved
+        // 5 full-face <ColorConfiguration> presets with 5 hex color channels (.0..4)
         val colorConfig = doc.elements("ColorConfiguration")
             .firstOrNull { it.getAttribute("id") == "theme_color" }
         assertNotNull("Expected ColorConfiguration id='theme_color'", colorConfig)
-        val presetIds = colorConfig!!.elements("ColorOption").map { it.getAttribute("id") }.toSet()
+        val options = colorConfig!!.elements("ColorOption")
+        val presetIds = options.map { it.getAttribute("id") }.toSet()
         assertEquals(
             setOf("classic_cyan", "microtech_frost", "drake_amber", "aegis_crimson", "medic_emerald"),
             presetIds,
         )
+        options.forEach { opt ->
+            val colors = opt.getAttribute("colors").trim().split(Regex("\\s+"))
+            assertEquals("ColorOption ${opt.getAttribute("id")} must define 5 color channels", 5, colors.size)
+        }
+        assertTrue("Full-face theme must reference theme_color.3", rawText.contains("[CONFIGURATION.theme_color.3]"))
+        assertTrue("Full-face theme must reference theme_color.4", rawText.contains("[CONFIGURATION.theme_color.4]"))
     }
 
     // ==================== 2. All 8 <ComplicationSlot> Contracts & Geometry ====================
@@ -220,11 +214,11 @@ class WatchFaceSpecContractTest {
             assertEquals(expected.systemType, policy.getAttribute("defaultSystemProviderType"))
         }
 
-        // Slots 1..3: exact DESIGN.md §4.3 409x409 Arcs with 11.7px ROUND stroke & 365x365 TextCircular
+        // Slots 1..3: exact DESIGN.md §4.3 409x409 Arcs with 11.7px ROUND stroke & end-aligned 365x365 TextCircular
         val expectedArcLabels = mapOf(
-            1 to ArcSlotSpec(align = "CENTER", direction = "CLOCKWISE", startAngle = 275.6, endAngle = 327.0),
-            2 to ArcSlotSpec(align = "CENTER", direction = "CLOCKWISE", startAngle = 33.0, endAngle = 77.1),
-            3 to ArcSlotSpec(align = "CENTER", direction = "COUNTER_CLOCKWISE", startAngle = 213.4, endAngle = 264.3),
+            1 to ArcSlotSpec(align = "END", direction = "CLOCKWISE", startAngle = 275.6, endAngle = 327.0),
+            2 to ArcSlotSpec(align = "START", direction = "CLOCKWISE", startAngle = 33.0, endAngle = 77.1),
+            3 to ArcSlotSpec(align = "END", direction = "COUNTER_CLOCKWISE", startAngle = 213.4, endAngle = 264.3),
         )
         expectedArcLabels.forEach { (id, spec) ->
             val slot = slotsById.getValue(id)
@@ -262,15 +256,23 @@ class WatchFaceSpecContractTest {
             }
         }
 
-        // Slot 4: bottom curved pilot status footer with person icon and 405x405 TextCircular
+        // Slot 4: inward bottom curved pilot status footer with centered person icon and 336x336 TextCircular (R=168)
         val slot4 = slotsById.getValue(4)
+        val slot4BoundingArc = slot4.elements("BoundingArc").single()
+        assertTrue(
+            "Slot 4 BoundingArc thickness must be >= 80",
+            slot4BoundingArc.getAttribute("thickness").toInt() >= 80,
+        )
         val slot4MonoImages = slot4.elements("PartImage").filter { part ->
             part.elements("Image").any { it.getAttribute("resource") == "[COMPLICATION.MONOCHROMATIC_IMAGE]" }
         }
         assertTrue("Slot 4 must render person silhouette [COMPLICATION.MONOCHROMATIC_IMAGE]", slot4MonoImages.size >= 2)
+        slot4MonoImages.forEach { img ->
+            assertEquals("[CONFIGURATION.theme_color.0]", img.getAttribute("tintColor"))
+        }
         slot4.elements("TextCircular").forEach { tc ->
-            assertEquals("405", tc.getAttribute("width"))
-            assertEquals("405", tc.getAttribute("height"))
+            assertEquals("336", tc.getAttribute("width"))
+            assertEquals("336", tc.getAttribute("height"))
             assertEquals("COUNTER_CLOCKWISE", tc.getAttribute("direction"))
         }
 
@@ -298,7 +300,7 @@ class WatchFaceSpecContractTest {
             }
             assertTrue("Slot $id must render [COMPLICATION.MONOCHROMATIC_IMAGE]", monoImages.isNotEmpty())
             monoImages.forEach { img ->
-                assertEquals("Slot $id mono icon tintColor", "#FFE4F8FF", img.getAttribute("tintColor"))
+                assertEquals("Slot $id mono icon tintColor", "[CONFIGURATION.theme_color.4]", img.getAttribute("tintColor"))
             }
         }
 
@@ -321,32 +323,70 @@ class WatchFaceSpecContractTest {
         val doc = parseWatchFaceXml()
         val slotsById = doc.elements("ComplicationSlot").associateBy { it.getAttribute("slotId").toInt() }
 
-        // suitlink_dot_matrix hidden in AMBIENT
-        val dotMatrixPart = doc.elements("PartImage").firstOrNull { part ->
-            part.elements("Image").any { it.getAttribute("resource") == "suitlink_dot_matrix" }
+        // suitlink_bg_glow and suitlink_dot_matrix hidden in AMBIENT
+        listOf("suitlink_bg_glow", "suitlink_dot_matrix").forEach { resName ->
+            val part = doc.elements("PartImage").firstOrNull { p ->
+                p.elements("Image").any { it.getAttribute("resource") == resName }
+            }
+            assertNotNull("Expected PartImage for $resName", part)
+            assertEquals("$resName must have AMBIENT alpha=0", 0, part!!.ambientAlpha())
         }
-        assertNotNull("Expected PartImage for suitlink_dot_matrix", dotMatrixPart)
-        assertEquals(
-            "suitlink_dot_matrix must have AMBIENT alpha=0",
-            0,
-            dotMatrixPart!!.ambientAlpha(),
-        )
 
-        // All 4 pod background PartImages hidden in AMBIENT (alpha=0) and icons/values dimmed (<= 160)
-        val expectedPodRes = mapOf(
+        // Reticle ticks, framing brackets, top header, native BAT arc/label hidden in Vitals-lite AOD
+        val scene = doc.elements("Scene").single()
+        val topLevelChildren = (0 until scene.childNodes.length)
+            .mapNotNull { scene.childNodes.item(it) as? Element }
+        topLevelChildren.filter { it.tagName in setOf("PartDraw", "Group") }.forEach { el ->
+            assertEquals("Top-level ${el.tagName} must have AMBIENT alpha=0 in Vitals-lite AOD", 0, el.ambientAlpha())
+        }
+        topLevelChildren.filter { it.tagName == "PartText" && it.elements("TextCircular").isNotEmpty() }.forEach { el ->
+            assertEquals("Top-level curved PartText must have AMBIENT alpha=0 in Vitals-lite AOD", 0, el.ambientAlpha())
+        }
+
+        // Date stays visible and dimmed in Vitals-lite AOD
+        val datePart = topLevelChildren.firstOrNull { it.tagName == "PartText" && it.elements("Upper").isNotEmpty() }
+        assertNotNull("Expected top-level date PartText", datePart)
+        val dateAodAlpha = datePart!!.ambientAlpha()
+        assertNotNull("Date PartText must declare AMBIENT alpha", dateAodAlpha)
+        assertTrue("Date AMBIENT alpha ($dateAodAlpha) must be in 1..160", dateAodAlpha in 1..160)
+
+        // Slots 1..3 outer arcs and arc labels hidden in Vitals-lite AOD
+        (1..3).forEach { id ->
+            val slot = slotsById.getValue(id)
+            slot.elements("Group").forEach { group ->
+                assertEquals("Slot $id arc Group must have AMBIENT alpha=0", 0, group.ambientAlpha())
+            }
+            slot.elements("PartText").forEach { pt ->
+                assertEquals("Slot $id arc label PartText must have AMBIENT alpha=0", 0, pt.ambientAlpha())
+            }
+        }
+
+        // Slot 4 bottom footer icon & curved text hidden in Vitals-lite AOD
+        val slot4 = slotsById.getValue(4)
+        slot4.elements("PartImage").forEach { img ->
+            assertEquals("Slot 4 footer icon must have AMBIENT alpha=0", 0, img.ambientAlpha())
+        }
+        slot4.elements("PartText").forEach { pt ->
+            assertEquals("Slot 4 footer text must have AMBIENT alpha=0", 0, pt.ambientAlpha())
+        }
+
+        // All 8 split pod fill/border PartImages hidden in AMBIENT (alpha=0) and icons/values dimmed
+        val expectedPodPrefixes = mapOf(
             5 to "pod_upper_left",
             6 to "pod_upper_right",
             7 to "pod_lower_left",
             8 to "pod_lower_right",
         )
-        expectedPodRes.forEach { (id, resName) ->
+        expectedPodPrefixes.forEach { (id, prefix) ->
             val slot = slotsById.getValue(id)
-            val bgParts = slot.elements("PartImage").filter { part ->
-                part.elements("Image").any { it.getAttribute("resource") == resName }
-            }
-            assertTrue("Slot $id must reference $resName", bgParts.isNotEmpty())
-            bgParts.forEach { bg ->
-                assertEquals("Slot $id background $resName must have AMBIENT alpha=0", 0, bg.ambientAlpha())
+            listOf("${prefix}_fill", "${prefix}_border").forEach { resName ->
+                val bgParts = slot.elements("PartImage").filter { part ->
+                    part.elements("Image").any { it.getAttribute("resource") == resName }
+                }
+                assertTrue("Slot $id must reference $resName", bgParts.isNotEmpty())
+                bgParts.forEach { bg ->
+                    assertEquals("Slot $id layer $resName must have AMBIENT alpha=0", 0, bg.ambientAlpha())
+                }
             }
 
             val iconParts = slot.elements("PartImage").filter { part ->
@@ -355,7 +395,7 @@ class WatchFaceSpecContractTest {
             iconParts.forEach { icon ->
                 val aodAlpha = icon.ambientAlpha()
                 assertNotNull("Slot $id mono icon must declare AMBIENT alpha", aodAlpha)
-                assertTrue("Slot $id mono icon AMBIENT alpha ($aodAlpha) must be dimmed (1..160)", aodAlpha in 1..160)
+                assertTrue("Slot $id mono icon AMBIENT alpha ($aodAlpha) must be dimmed (1..120)", aodAlpha in 1..120)
             }
 
             val textParts = slot.elements("PartText")
@@ -363,7 +403,7 @@ class WatchFaceSpecContractTest {
             textParts.forEach { text ->
                 val aodAlpha = text.ambientAlpha()
                 assertNotNull("Slot $id value PartText must declare AMBIENT alpha", aodAlpha)
-                assertTrue("Slot $id value PartText AMBIENT alpha ($aodAlpha) must be dimmed (1..160)", aodAlpha in 1..160)
+                assertTrue("Slot $id value PartText AMBIENT alpha ($aodAlpha) must be dimmed (1..140)", aodAlpha in 1..140)
             }
         }
 
@@ -402,63 +442,77 @@ class WatchFaceSpecContractTest {
         val drawableDir = File(watchFaceResDir(), "drawable-nodpi")
         val vectorDir = File(watchFaceResDir(), "drawable")
 
-        // Native 1:1 raster suitlink_dot_matrix.png (DWF <PartImage> does not render Android <vector> XMLs)
-        val dotFile = File(drawableDir, "suitlink_dot_matrix.png")
-        assertTrue("Missing ${dotFile.path}", dotFile.exists())
-        assertFalse("Vector suitlink_dot_matrix.xml must be removed", File(vectorDir, "suitlink_dot_matrix.xml").exists())
-        val dotImg = ImageIO.read(dotFile)
-        assertNotNull("Unreadable PNG: ${dotFile.path}", dotImg)
-        assertTrue("suitlink_dot_matrix.png must be >= 450x450", dotImg.width >= 450 && dotImg.height >= 450)
-        assertEquals("suitlink_dot_matrix.png must be square", dotImg.width, dotImg.height)
-        val cx = dotImg.width / 2.0
-        val cy = dotImg.height / 2.0
-        var rimMaxAlpha = 0
-        var innerAlphaSum = 0.0
-        var innerCount = 0
-        var fadeAlphaSum = 0.0
-        var fadeCount = 0
-        for (y in 0 until dotImg.height) {
-            for (x in 0 until dotImg.width) {
-                val r = hypot(x + 0.5 - cx, y + 0.5 - cy)
-                val a = (dotImg.getRGB(x, y) ushr 24) and 0xFF
-                if (r >= 195.0 && a > rimMaxAlpha) rimMaxAlpha = a
-                if (r <= 80.0) {
-                    innerAlphaSum += a
-                    innerCount++
-                }
-                if (r in 135.0..180.0) {
-                    fadeAlphaSum += a
-                    fadeCount++
+        // Native 1:1 raster suitlink_bg_glow.png and suitlink_dot_matrix.png (380x380 cropped white masks)
+        listOf("suitlink_bg_glow.png", "suitlink_dot_matrix.png").forEach { name ->
+            val imgFile = File(drawableDir, name)
+            assertTrue("Missing ${imgFile.path}", imgFile.exists())
+            val img = ImageIO.read(imgFile)
+            assertNotNull("Unreadable PNG: ${imgFile.path}", img)
+            assertEquals("$name must be 380x380", 380, img.width)
+            assertEquals("$name must be 380x380", 380, img.height)
+            val cx = img.width / 2.0
+            val cy = img.height / 2.0
+            var rimMaxAlpha = 0
+            var innerAlphaSum = 0.0
+            var innerCount = 0
+            var fadeAlphaSum = 0.0
+            var fadeCount = 0
+            for (y in 0 until img.height) {
+                for (x in 0 until img.width) {
+                    val r = hypot(x + 0.5 - cx, y + 0.5 - cy)
+                    val a = (img.getRGB(x, y) ushr 24) and 0xFF
+                    if (r >= 190.0 && a > rimMaxAlpha) rimMaxAlpha = a
+                    if (r <= 80.0) {
+                        innerAlphaSum += a
+                        innerCount++
+                    }
+                    if (r in 135.0..180.0) {
+                        fadeAlphaSum += a
+                        fadeCount++
+                    }
                 }
             }
+            assertEquals("$name must be fully transparent for r >= 190", 0, rimMaxAlpha)
+            assertTrue("$name must have visible inner alpha", innerAlphaSum / innerCount > 0.0)
+            assertTrue("$name must have visible radial fade ring", fadeAlphaSum / fadeCount > 0.0)
         }
-        assertEquals("suitlink_dot_matrix.png must be fully transparent for r >= 195", 0, rimMaxAlpha)
-        assertTrue("suitlink_dot_matrix.png must have visible inner dots/glow", innerAlphaSum / innerCount > 0.0)
-        assertTrue("suitlink_dot_matrix.png must have visible radial fade ring", fadeAlphaSum / fadeCount > 0.0)
+        assertFalse("Vector suitlink_dot_matrix.xml must be removed", File(vectorDir, "suitlink_dot_matrix.xml").exists())
 
-        // Native 1:1 raster curved HUD pod drawables: 96x68 RGBA with transparent outer corners & inner cutouts
+        // Legacy combined pre-colored pod PNGs must be removed
+        listOf("pod_upper_left.png", "pod_upper_right.png", "pod_lower_left.png", "pod_lower_right.png").forEach { legacy ->
+            assertFalse("Legacy $legacy must be removed", File(drawableDir, legacy).exists())
+        }
+
+        // Native 1:1 raster split tintable curved HUD pod drawables: 4 fill + 4 border (96x68 RGBA)
         val podSpecs = mapOf(
-            "pod_upper_left.png" to Pair(93, 63),
-            "pod_upper_right.png" to Pair(2, 63),
-            "pod_lower_left.png" to Pair(93, 2),
-            "pod_lower_right.png" to Pair(2, 2),
+            "pod_upper_left" to Pair(93, 63),
+            "pod_upper_right" to Pair(2, 63),
+            "pod_lower_left" to Pair(93, 2),
+            "pod_lower_right" to Pair(2, 2),
         )
         val outerCorners = listOf(0 to 0, 95 to 0, 0 to 67, 95 to 67)
-        podSpecs.forEach { (filename, innerCutout) ->
-            val podFile = File(drawableDir, filename)
-            assertTrue("Missing ${podFile.path}", podFile.exists())
-            assertFalse("Vector ${filename.replace(".png", ".xml")} must be removed", File(vectorDir, filename.replace(".png", ".xml")).exists())
-            val podImg = ImageIO.read(podFile)
-            assertNotNull("Unreadable PNG: ${podFile.path}", podImg)
-            assertEquals("$filename width must be 96", 96, podImg.width)
-            assertEquals("$filename height must be 68", 68, podImg.height)
-            val centerAlpha = (podImg.getRGB(48, 34) ushr 24) and 0xFF
-            assertTrue("$filename center (48,34) must be opaque (> 150), got $centerAlpha", centerAlpha > 150)
-            val innerAlpha = (podImg.getRGB(innerCutout.first, innerCutout.second) ushr 24) and 0xFF
-            assertEquals("$filename inner cutout (${innerCutout.first},${innerCutout.second}) must be transparent", 0, innerAlpha)
-            outerCorners.forEach { (ox, oy) ->
-                val oa = (podImg.getRGB(ox, oy) ushr 24) and 0xFF
-                assertEquals("$filename outer corner ($ox,$oy) must be transparent", 0, oa)
+        podSpecs.forEach { (prefix, innerCutout) ->
+            assertFalse("Vector $prefix.xml must be removed", File(vectorDir, "$prefix.xml").exists())
+            listOf("fill", "border").forEach { layer ->
+                val filename = "${prefix}_${layer}.png"
+                val podFile = File(drawableDir, filename)
+                assertTrue("Missing ${podFile.path}", podFile.exists())
+                val podImg = ImageIO.read(podFile)
+                assertNotNull("Unreadable PNG: ${podFile.path}", podImg)
+                assertEquals("$filename width must be 96", 96, podImg.width)
+                assertEquals("$filename height must be 68", 68, podImg.height)
+                val centerAlpha = (podImg.getRGB(48, 34) ushr 24) and 0xFF
+                if (layer == "fill") {
+                    assertTrue("$filename center (48,34) must be opaque (> 150), got $centerAlpha", centerAlpha > 150)
+                } else {
+                    assertEquals("$filename border center (48,34) must be transparent", 0, centerAlpha)
+                }
+                val innerAlpha = (podImg.getRGB(innerCutout.first, innerCutout.second) ushr 24) and 0xFF
+                assertEquals("$filename inner cutout (${innerCutout.first},${innerCutout.second}) must be transparent", 0, innerAlpha)
+                outerCorners.forEach { (ox, oy) ->
+                    val oa = (podImg.getRGB(ox, oy) ushr 24) and 0xFF
+                    assertEquals("$filename outer corner ($ox,$oy) must be transparent", 0, oa)
+                }
             }
         }
 
@@ -622,18 +676,13 @@ class WatchFaceSpecContractTest {
             }
         }
 
-        val batteryTransforms = doc.elements("Transform")
-            .filter { it.getAttribute("target") == "alpha" && it.getAttribute("value").contains("[BATTERY_PERCENT]") && it.getAttribute("value").contains(">=") }
-        assertEquals(5, batteryTransforms.size)
-        val expectedBars = mapOf(
-            0 to 0, 9 to 0, 10 to 1, 29 to 1, 30 to 2, 50 to 3, 70 to 4, 89 to 4, 90 to 5, 100 to 5,
-        )
-        expectedBars.forEach { (pct, bars) ->
-            val litCount = batteryTransforms.count {
-                evalWffArithmetic(it.getAttribute("value"), mapOf("[BATTERY_PERCENT]" to pct.toDouble())) == 255.0
-            }
-            assertEquals("BATTERY_PERCENT=$pct should light $bars/5 bars", bars, litCount)
-        }
+        // Verify native BAT outer arc transform driven by [BATTERY_PERCENT]
+        val batArcTransform = doc.elements("Transform")
+            .singleOrNull { it.getAttribute("target") == "endAngle" && it.getAttribute("value").contains("[BATTERY_PERCENT]") }
+        assertNotNull("Expected native BAT outer arc endAngle transform", batArcTransform)
+        val batAngleExpr = batArcTransform!!.getAttribute("value")
+        assertEquals(147.0, evalWffArithmetic(batAngleExpr, mapOf("[BATTERY_PERCENT]" to 0.0)), 1e-6)
+        assertEquals(103.1, evalWffArithmetic(batAngleExpr, mapOf("[BATTERY_PERCENT]" to 100.0)), 1e-6)
     }
 
     @Test
@@ -676,26 +725,29 @@ class WatchFaceSpecContractTest {
             assertTrue("Slot $slotId upper cap clearance to tick (${ticks.second} deg) must be > 1.2 deg, was $hiGap", hiGap > 1.2)
         }
 
-        // Verify every native 1:1 raster pod drawable stays strictly inside BoundingRoundBox(96x68, cornerRadius=5)
+        // Verify every native 1:1 raster split pod drawable stays strictly inside BoundingRoundBox(96x68, cornerRadius=5)
         val drawableDir = File(watchFaceResDir(), "drawable-nodpi")
         val rBox = 5.0
-        listOf("pod_upper_left.png", "pod_upper_right.png", "pod_lower_left.png", "pod_lower_right.png").forEach { name ->
-            val img = ImageIO.read(File(drawableDir, name))
-            assertEquals(96, img.width)
-            assertEquals(68, img.height)
-            var outsidePixels = 0
-            for (y in 0 until img.height) {
-                for (x in 0 until img.width) {
-                    val bx = abs(x + 0.5 - img.width / 2.0) - (img.width / 2.0 - rBox)
-                    val by = abs(y + 0.5 - img.height / 2.0) - (img.height / 2.0 - rBox)
-                    val sdf = hypot(max(bx, 0.0), max(by, 0.0)) + min(max(bx, by), 0.0) - rBox
-                    val alpha = (img.getRGB(x, y) ushr 24) and 0xFF
-                    if (sdf > 0.0 && alpha > 0) {
-                        outsidePixels++
+        listOf("pod_upper_left", "pod_upper_right", "pod_lower_left", "pod_lower_right").forEach { prefix ->
+            listOf("fill", "border").forEach { layer ->
+                val name = "${prefix}_${layer}.png"
+                val img = ImageIO.read(File(drawableDir, name))
+                assertEquals(96, img.width)
+                assertEquals(68, img.height)
+                var outsidePixels = 0
+                for (y in 0 until img.height) {
+                    for (x in 0 until img.width) {
+                        val bx = abs(x + 0.5 - img.width / 2.0) - (img.width / 2.0 - rBox)
+                        val by = abs(y + 0.5 - img.height / 2.0) - (img.height / 2.0 - rBox)
+                        val sdf = hypot(max(bx, 0.0), max(by, 0.0)) + min(max(bx, by), 0.0) - rBox
+                        val alpha = (img.getRGB(x, y) ushr 24) and 0xFF
+                        if (sdf > 0.0 && alpha > 0) {
+                            outsidePixels++
+                        }
                     }
                 }
+                assertEquals("$name must have zero visible pixels outside BoundingRoundBox(96x68, cornerRadius=5)", 0, outsidePixels)
             }
-            assertEquals("$name must have zero visible pixels outside BoundingRoundBox(96x68, cornerRadius=5)", 0, outsidePixels)
         }
     }
 

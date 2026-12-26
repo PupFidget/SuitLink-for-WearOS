@@ -22,8 +22,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -102,6 +104,18 @@ object WearTelemetryRepository {
 
     @Volatile
     private var debugOverrideActive: Boolean = false
+
+    @Volatile
+    private var cachedConfig: MobiGlasConfig? = null
+
+    @Volatile
+    private var lastPersistedBridgeState: WatchBridgeState? = null
+
+    @Volatile
+    private var lastReceivedSnapshotKey: Triple<Long, Long, ConnectionState>? = null
+
+    @Volatile
+    private var lastReceivedWasPersisted: Boolean = false
 
     private val _liveSnapshot = MutableStateFlow(
         PlayerTelemetrySnapshot(connectionState = ConnectionState.DISCONNECTED),
@@ -221,6 +235,8 @@ object WearTelemetryRepository {
             val raw = prefs[configKey] ?: return@map MobiGlasConfig()
             runCatching { ProtocolJson.decodeConfig(raw.encodeToByteArray()) }
                 .getOrDefault(MobiGlasConfig())
+        }.distinctUntilChanged().onEach { cfg ->
+            cachedConfig = cfg
         }
 
     suspend fun readLatestSnapshot(context: Context): PlayerTelemetrySnapshot {
@@ -289,8 +305,10 @@ object WearTelemetryRepository {
         return decodedSnapshot
     }
 
-    suspend fun readConfig(context: Context): MobiGlasConfig =
-        configFlow(context).first()
+    suspend fun readConfig(context: Context): MobiGlasConfig {
+        cachedConfig?.let { return it }
+        return configFlow(context).first().also { cachedConfig = it }
+    }
 
     suspend fun readLastKnownPlayerName(context: Context): String? {
         cachedLastPlayerName?.let { return it }
@@ -430,13 +448,18 @@ object WearTelemetryRepository {
                 statusFromLiveMessage = false,
             )
 
+            val stateChanged = !hasExplicitBridgeState || !bridgeStateSemanticallyEquals(_bridgeState.value, resolvedState)
             hasExplicitBridgeState = true
-            _bridgeState.value = resolvedState
+            if (stateChanged) {
+                _bridgeState.value = resolvedState
+            }
 
             if (!resolvedState.phoneReachable || !resolvedState.bridgeRunning) {
                 forceDisconnectedLocked(appCtx, resolvedState, now)
             } else {
-                persistBridgeState(appCtx, resolvedState)
+                if (stateChanged) {
+                    persistBridgeStateIfChanged(appCtx, resolvedState)
+                }
                 if (candidateSnapshot != null) {
                     applySnapshotLocked(appCtx, candidateSnapshot, persistToDisk = true)
                 }
@@ -496,13 +519,16 @@ object WearTelemetryRepository {
                 statusFromLiveMessage = false,
             )
 
+            val stateChanged = !hasExplicitBridgeState || !bridgeStateSemanticallyEquals(_bridgeState.value, resolved)
             hasExplicitBridgeState = true
-            _bridgeState.value = resolved
+            if (stateChanged) {
+                _bridgeState.value = resolved
+            }
 
             if (!resolved.phoneReachable || !resolved.bridgeRunning) {
                 forceDisconnectedLocked(appCtx, resolved, maxOf(observedAtMs, resolved.updatedAtUnixMs))
-            } else {
-                persistBridgeState(appCtx, resolved)
+            } else if (stateChanged) {
+                persistBridgeStateIfChanged(appCtx, resolved)
             }
         }
     }
@@ -545,13 +571,16 @@ object WearTelemetryRepository {
                 statusFromLiveMessage = fromLiveMessage,
             )
 
+            val stateChanged = !hasExplicitBridgeState || !bridgeStateSemanticallyEquals(_bridgeState.value, resolved)
             hasExplicitBridgeState = true
-            _bridgeState.value = resolved
+            if (stateChanged) {
+                _bridgeState.value = resolved
+            }
 
             if (!resolved.phoneReachable || !resolved.bridgeRunning) {
                 forceDisconnectedLocked(appCtx, resolved, maxOf(receivedAtWatchMs, resolved.updatedAtUnixMs))
-            } else {
-                persistBridgeState(appCtx, resolved)
+            } else if (stateChanged) {
+                persistBridgeStateIfChanged(appCtx, resolved)
             }
         }
     }
@@ -577,13 +606,16 @@ object WearTelemetryRepository {
                 latestSnapshot = _liveSnapshot.value,
                 statusFromLiveMessage = false,
             )
+            val stateChanged = !hasExplicitBridgeState || !bridgeStateSemanticallyEquals(_bridgeState.value, resolved)
             hasExplicitBridgeState = true
-            _bridgeState.value = resolved
+            if (stateChanged) {
+                _bridgeState.value = resolved
+            }
 
             if (!resolved.phoneReachable || !resolved.bridgeRunning) {
                 forceDisconnectedLocked(appCtx, resolved, maxOf(observedAtMs, resolved.updatedAtUnixMs))
-            } else {
-                persistBridgeState(appCtx, resolved)
+            } else if (stateChanged) {
+                persistBridgeStateIfChanged(appCtx, resolved)
             }
         }
     }
@@ -609,6 +641,13 @@ object WearTelemetryRepository {
         stateMutex.withLock {
             val currentBridge = _bridgeState.value
             val current = _liveSnapshot.value
+            val incomingKey = Triple(snapshot.sequence, snapshot.updatedAtUnixMs, snapshot.connectionState)
+            val isExactDuplicate = lastReceivedSnapshotKey == incomingKey &&
+                (snapshot.sequence > 0L || snapshot.updatedAtUnixMs > 0L) &&
+                (!persistToDisk || lastReceivedWasPersisted)
+            if (isExactDuplicate) {
+                return
+            }
             if (isOlderSnapshot(snapshot, current, lastStopBridgeStatusPhoneAtMs)) {
                 return
             }
@@ -659,7 +698,8 @@ object WearTelemetryRepository {
 
     suspend fun saveIncomingConfigIfNewer(context: Context, incoming: MobiGlasConfig) {
         val existing = readConfig(context)
-        if (incoming.updatedAtUnixMs >= existing.updatedAtUnixMs) {
+        if (incoming.updatedAtUnixMs >= existing.updatedAtUnixMs && incoming != existing) {
+            cachedConfig = incoming
             val json = ProtocolJson.encodeConfig(incoming).decodeToString()
             context.applicationContext.wearDataStore.edit { it[configKey] = json }
         }
@@ -670,6 +710,7 @@ object WearTelemetryRepository {
         transform: (MobiGlasConfig) -> MobiGlasConfig,
     ) {
         val updated = transform(readConfig(context)).copy(updatedAtUnixMs = System.currentTimeMillis())
+        cachedConfig = updated
         val json = ProtocolJson.encodeConfig(updated).decodeToString()
         context.applicationContext.wearDataStore.edit { it[configKey] = json }
 
@@ -697,6 +738,10 @@ object WearTelemetryRepository {
         eventSequence = 0L
         capabilityEventSeq = 0L
         bridgeStatusEventSeq = 0L
+        cachedConfig = null
+        lastPersistedBridgeState = null
+        lastReceivedSnapshotKey = null
+        lastReceivedWasPersisted = false
         _liveSnapshot.value = PlayerTelemetrySnapshot(connectionState = ConnectionState.DISCONNECTED)
         _bridgeState.value = WatchBridgeState()
     }
@@ -772,6 +817,14 @@ object WearTelemetryRepository {
         if (snapshot.updatedAtUnixMs > 0L) {
             lastSnapshotPhoneAtMs = maxOf(lastSnapshotPhoneAtMs, snapshot.updatedAtUnixMs)
         }
+        val prevKey = lastReceivedSnapshotKey
+        val newKey = Triple(snapshot.sequence, snapshot.updatedAtUnixMs, snapshot.connectionState)
+        lastReceivedSnapshotKey = newKey
+        if (persistToDisk) {
+            lastReceivedWasPersisted = true
+        } else if (newKey != prevKey) {
+            lastReceivedWasPersisted = false
+        }
         _liveSnapshot.value = snapshot
         val cleanedName = snapshot.playerName?.trim()?.takeIf { it.isNotEmpty() }
         val nameChanged = cleanedName != null && cleanedName != cachedLastPlayerName
@@ -819,6 +872,9 @@ object WearTelemetryRepository {
             updatedAtUnixMs = phoneTimestamp,
         )
         _liveSnapshot.value = disconnectedSnapshot
+        lastReceivedSnapshotKey = Triple(disconnectedSnapshot.sequence, disconnectedSnapshot.updatedAtUnixMs, disconnectedSnapshot.connectionState)
+        lastReceivedWasPersisted = true
+        lastPersistedBridgeState = bridgeState
 
         val snapJson = ProtocolJson.encodeSnapshot(disconnectedSnapshot).decodeToString()
         val bridgeJson = ProtocolJson.codec.encodeToString(bridgeState)
@@ -850,7 +906,23 @@ object WearTelemetryRepository {
         debugOverrideActive = false
     }
 
+    private fun bridgeStateSemanticallyEquals(a: WatchBridgeState, b: WatchBridgeState): Boolean =
+        a.phoneReachable == b.phoneReachable &&
+            a.bridgeRunning == b.bridgeRunning &&
+            a.pcConfigured == b.pcConfigured &&
+            a.pcConnectionState == b.pcConnectionState &&
+            a.statusDetail == b.statusDetail
+
+    private suspend fun persistBridgeStateIfChanged(appCtx: Context, bridgeState: WatchBridgeState) {
+        val prev = lastPersistedBridgeState
+        if (prev != null && bridgeStateSemanticallyEquals(prev, bridgeState)) {
+            return
+        }
+        persistBridgeState(appCtx, bridgeState)
+    }
+
     private suspend fun persistBridgeState(appCtx: Context, bridgeState: WatchBridgeState) {
+        lastPersistedBridgeState = bridgeState
         val bridgeJson = ProtocolJson.codec.encodeToString(bridgeState)
         appCtx.wearDataStore.edit { prefs ->
             prefs[bridgeStateKey] = bridgeJson

@@ -24,16 +24,21 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * Throttles watch face complication refreshes to protect watch battery:
- * - Normal updates capped at once every 20 seconds (only when values materially change)
+ * Thread-safe, per-provider dirty-checked complication refresh coordinator:
+ * - Normal updates capped at once every 20 seconds per provider (only when that provider's displayed value changes)
  * - Critical hazard / connection transitions debounced to 2 seconds
+ * - Reuses cached ComplicationDataSourceUpdateRequester instances
  */
 object ComplicationRefreshCoordinator {
 
-    private var lastPushMs: Long = 0L
-    private var lastPushed: PlayerTelemetrySnapshot? = null
+    const val CRITICAL_COOLDOWN_MS = 2_000L
+    const val ROUTINE_COOLDOWN_MS = 20_000L
 
-    private val providerClasses = listOf(
+    private val lastPushMsByProvider = mutableMapOf<Class<*>, Long>()
+    private val lastSnapshotByProvider = mutableMapOf<Class<*>, PlayerTelemetrySnapshot>()
+    private val requesterCache = mutableMapOf<Class<*>, ComplicationDataSourceUpdateRequester>()
+
+    private val providerClasses: List<Class<*>> = listOf(
         HealthComplicationService::class.java,
         BloodOxygenComplicationService::class.java,
         HeartRateComplicationService::class.java,
@@ -44,48 +49,104 @@ object ComplicationRefreshCoordinator {
         PlayerStatusComplicationService::class.java,
     )
 
-    fun maybeRequestRefresh(context: Context, snapshot: PlayerTelemetrySnapshot) {
-        val now = System.currentTimeMillis()
-        val prev = lastPushed
-        val critical = prev == null ||
-            prev.connectionState != snapshot.connectionState ||
-            prev.playerName != snapshot.playerName ||
-            prev.isCriticalHealth != snapshot.isCriticalHealth ||
-            prev.isHazardAtmosphere != snapshot.isHazardAtmosphere ||
-            prev.isHighRadiation != snapshot.isHighRadiation ||
-            prev.trackedContract != snapshot.trackedContract
-
-        val minInterval = if (critical) 2_000L else 20_000L
-        if (now - lastPushMs < minInterval) return
-        if (prev != null && !critical && !changedEnoughForComplications(prev, snapshot)) return
-
-        lastPushMs = now
-        lastPushed = snapshot
-
+    @Synchronized
+    fun maybeRequestRefresh(context: Context, snapshot: PlayerTelemetrySnapshot, nowMs: Long = System.currentTimeMillis()) {
         val appCtx = context.applicationContext
-        providerClasses.forEach { clazz ->
-            ComplicationDataSourceUpdateRequester
-                .create(appCtx, ComponentName(appCtx, clazz))
-                .requestUpdateAll()
+        for (clazz in providerClasses) {
+            val prev = lastSnapshotByProvider[clazz]
+            val lastPush = lastPushMsByProvider[clazz] ?: 0L
+            val dirty = dirtyProvidersFor(prev, snapshot, nowMs, lastPush)
+            if (clazz in dirty) {
+                lastPushMsByProvider[clazz] = nowMs
+                lastSnapshotByProvider[clazz] = snapshot
+                val requester = requesterCache.getOrPut(clazz) {
+                    ComplicationDataSourceUpdateRequester.create(appCtx, ComponentName(appCtx, clazz))
+                }
+                requester.requestUpdateAll()
+            }
         }
     }
 
-    private fun changedEnoughForComplications(
-        a: PlayerTelemetrySnapshot,
-        b: PlayerTelemetrySnapshot,
-    ): Boolean {
-        return pctDelta(a.healthPct, b.healthPct) >= 2f ||
-            pctDelta(a.bloodOxygenPct, b.bloodOxygenPct) >= 2f ||
-            pctDelta(a.thirstPct, b.thirstPct) >= 2f ||
-            pctDelta(a.hungerPct, b.hungerPct) >= 2f ||
-            a.heartRateBpm != b.heartRateBpm ||
-            a.locationLocal != b.locationLocal ||
-            a.breathableAtmosphere != b.breathableAtmosphere
+    /**
+     * Pure testable helper returning the subset of complication provider classes that
+     * should refresh for [next] given [prev], [nowMs], and [lastPushMs].
+     */
+    fun dirtyProvidersFor(
+        prev: PlayerTelemetrySnapshot?,
+        next: PlayerTelemetrySnapshot,
+        nowMs: Long,
+        lastPushMs: Long,
+    ): Set<Class<*>> {
+        if (prev == null) return providerClasses.toSet()
+
+        val connChanged = prev.connectionState != next.connectionState
+        val critical = connChanged ||
+            prev.isCriticalHealth != next.isCriticalHealth ||
+            prev.isHazardAtmosphere != next.isHazardAtmosphere ||
+            prev.isHighRadiation != next.isHighRadiation
+        val minInterval = if (critical) CRITICAL_COOLDOWN_MS else ROUTINE_COOLDOWN_MS
+        if (nowMs - lastPushMs < minInterval) return emptySet()
+
+        if (connChanged) return providerClasses.toSet()
+
+        return buildSet {
+            if (prev.isCriticalHealth != next.isCriticalHealth || pctDelta(prev.healthPct, next.healthPct) >= 2f) {
+                add(HealthComplicationService::class.java)
+            }
+            if (pctDelta(prev.bloodOxygenPct, next.bloodOxygenPct) >= 2f) {
+                add(BloodOxygenComplicationService::class.java)
+            }
+            if (intDelta(prev.heartRateBpm, next.heartRateBpm) >= 3) {
+                add(HeartRateComplicationService::class.java)
+            }
+            if (pctDelta(prev.thirstPct, next.thirstPct) >= 2f) {
+                add(HydrationComplicationService::class.java)
+            }
+            if (pctDelta(prev.hungerPct, next.hungerPct) >= 2f) {
+                add(NutritionComplicationService::class.java)
+            }
+            if (prev.breathableAtmosphere != next.breathableAtmosphere ||
+                prev.isHazardAtmosphere != next.isHazardAtmosphere ||
+                prev.isHighRadiation != next.isHighRadiation ||
+                floatDelta(prev.externalTempC, next.externalTempC) >= 0.5f
+            ) {
+                add(EnvironmentComplicationService::class.java)
+            }
+            if (prev.locationLocal != next.locationLocal ||
+                prev.locationSystem != next.locationSystem ||
+                prev.trackedContract?.title != next.trackedContract?.title ||
+                prev.trackedContract?.objectiveText != next.trackedContract?.objectiveText
+            ) {
+                add(LocationContractComplicationService::class.java)
+            }
+            if (prev.playerName != next.playerName || prev.connectionState != next.connectionState) {
+                add(PlayerStatusComplicationService::class.java)
+            }
+        }
+    }
+
+    @Synchronized
+    internal fun resetForTesting() {
+        lastPushMsByProvider.clear()
+        lastSnapshotByProvider.clear()
+        requesterCache.clear()
     }
 
     private fun pctDelta(a: Float?, b: Float?): Float {
         if (a == null && b == null) return 0f
         if (a == null || b == null) return 100f
+        return abs(a - b)
+    }
+
+    private fun floatDelta(a: Float?, b: Float?): Float {
+        if (a == null && b == null) return 0f
+        if (a == null || b == null) return Float.MAX_VALUE
+        return abs(a - b)
+    }
+
+    private fun intDelta(a: Int?, b: Int?): Int {
+        if (a == null && b == null) return 0
+        if (a == null || b == null) return Int.MAX_VALUE
         return abs(a - b)
     }
 }

@@ -15,10 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
-import androidx.wear.compose.foundation.AmbientTickEffect
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -67,18 +67,79 @@ import com.unofficial.mobiglas.protocol.ThemePreset
 import com.unofficial.mobiglas.protocol.TrackedContractSnapshot
 import com.unofficial.mobiglas.wear.R
 import com.unofficial.mobiglas.wear.data.WatchBridgeState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
+private fun PlayerTelemetrySnapshot.projectPhysical(): PlayerTelemetrySnapshot = copy(
+    externalTempC = null,
+    ambientRadiationRate = null,
+    breathableAtmosphere = null,
+    pressureHpa = null,
+    gravityG = null,
+    intoxicationLevel = null,
+    locationSystem = null,
+    locationLocal = null,
+    jurisdiction = null,
+    armisticeZone = null,
+    crimeStat = null,
+    trackedContract = null,
+    uecBalance = null,
+    sequence = 0L,
+    updatedAtUnixMs = 0L,
+    gameTimeUnixMs = null,
+)
+
+private fun PlayerTelemetrySnapshot.projectEnvironment(): PlayerTelemetrySnapshot = copy(
+    healthPct = null,
+    bloodOxygenPct = null,
+    thirstPct = null,
+    hungerPct = null,
+    heartRateBpm = null,
+    bodyTempC = null,
+    locationSystem = null,
+    locationLocal = null,
+    jurisdiction = null,
+    armisticeZone = null,
+    crimeStat = null,
+    trackedContract = null,
+    uecBalance = null,
+    sequence = 0L,
+    updatedAtUnixMs = 0L,
+    gameTimeUnixMs = null,
+)
+
+private fun PlayerTelemetrySnapshot.projectLocation(): PlayerTelemetrySnapshot = copy(
+    healthPct = null,
+    bloodOxygenPct = null,
+    thirstPct = null,
+    hungerPct = null,
+    heartRateBpm = null,
+    bodyTempC = null,
+    externalTempC = null,
+    ambientRadiationRate = null,
+    breathableAtmosphere = null,
+    pressureHpa = null,
+    gravityG = null,
+    intoxicationLevel = null,
+    sequence = 0L,
+    updatedAtUnixMs = 0L,
+    gameTimeUnixMs = null,
+)
+
+/**
+ * Production root that collects telemetry and bridge flows strictly inside each page,
+ * preventing 2 Hz telemetry ticks from recomposing `SuitLinkTheme`, `HorizontalPager`,
+ * or `WatchSettingsPage`.
+ */
 @Composable
-fun MobiGlasWatchApp(
-    snapshot: PlayerTelemetrySnapshot,
+fun MobiGlasWatchRoot(
+    snapshotFlow: StateFlow<PlayerTelemetrySnapshot>,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
     config: MobiGlasConfig,
     onUpdateConfig: ((MobiGlasConfig) -> MobiGlasConfig) -> Unit,
-    bridgeState: WatchBridgeState = WatchBridgeState(),
 ) {
     val ambientManager = LocalAmbientModeManager.current
     val isAmbient = ambientManager?.currentAmbientMode is AmbientMode.Ambient
-    var ambientMinuteTick by remember { mutableIntStateOf(0) }
-    ambientManager?.AmbientTickEffect { ambientMinuteTick++ }
 
     SuitLinkTheme(config = config) {
         AppScaffold(
@@ -86,6 +147,9 @@ fun MobiGlasWatchApp(
             modifier = Modifier.background(Color.Black),
         ) {
             val pagerState = rememberPagerState(pageCount = { 4 })
+            val isLocationActive by remember(pagerState) {
+                derivedStateOf { pagerState.settledPage == 2 && !pagerState.isScrollInProgress }
+            }
 
             HorizontalPagerScaffold(pagerState = pagerState) {
                 HorizontalPager(
@@ -103,9 +167,15 @@ fun MobiGlasWatchApp(
                 ) { page ->
                     AnimatedPage(pageIndex = page, pagerState = pagerState) {
                         when (page) {
-                            0 -> PhysicalStatusPage(snapshot, bridgeState, config, isAmbient)
-                            1 -> SuitEnvironmentPage(snapshot, bridgeState, config, isAmbient)
-                            2 -> LocationContractPage(snapshot, bridgeState, config, isAmbient)
+                            0 -> PhysicalPageHost(snapshotFlow, bridgeStateFlow, config, isAmbient)
+                            1 -> EnvironmentPageHost(snapshotFlow, bridgeStateFlow, config, isAmbient)
+                            2 -> LocationPageHost(
+                                snapshotFlow = snapshotFlow,
+                                bridgeStateFlow = bridgeStateFlow,
+                                config = config,
+                                isAmbient = isAmbient,
+                                isPageActive = isLocationActive,
+                            )
                             else -> WatchSettingsPage(config, onUpdateConfig)
                         }
                     }
@@ -113,6 +183,70 @@ fun MobiGlasWatchApp(
             }
         }
     }
+}
+
+@Composable
+private fun PhysicalPageHost(
+    snapshotFlow: StateFlow<PlayerTelemetrySnapshot>,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
+    config: MobiGlasConfig,
+    isAmbient: Boolean,
+) {
+    val rawSnapshot by snapshotFlow.collectAsState()
+    val bridgeState by bridgeStateFlow.collectAsState()
+    PhysicalStatusPage(rawSnapshot.projectPhysical(), bridgeState, config, isAmbient)
+}
+
+@Composable
+private fun EnvironmentPageHost(
+    snapshotFlow: StateFlow<PlayerTelemetrySnapshot>,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
+    config: MobiGlasConfig,
+    isAmbient: Boolean,
+) {
+    val rawSnapshot by snapshotFlow.collectAsState()
+    val bridgeState by bridgeStateFlow.collectAsState()
+    SuitEnvironmentPage(rawSnapshot.projectEnvironment(), bridgeState, config, isAmbient)
+}
+
+@Composable
+private fun LocationPageHost(
+    snapshotFlow: StateFlow<PlayerTelemetrySnapshot>,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
+    config: MobiGlasConfig,
+    isAmbient: Boolean,
+    isPageActive: Boolean,
+) {
+    val rawSnapshot by snapshotFlow.collectAsState()
+    val bridgeState by bridgeStateFlow.collectAsState()
+    LocationContractPage(
+        snapshot = rawSnapshot.projectLocation(),
+        bridgeState = bridgeState,
+        config = config,
+        isAmbient = isAmbient,
+        isPageActive = isPageActive,
+    )
+}
+
+@Composable
+fun MobiGlasWatchApp(
+    snapshot: PlayerTelemetrySnapshot,
+    config: MobiGlasConfig,
+    onUpdateConfig: ((MobiGlasConfig) -> MobiGlasConfig) -> Unit,
+    bridgeState: WatchBridgeState = WatchBridgeState(),
+) {
+    val snapshotFlow = remember { MutableStateFlow(snapshot) }
+    val bridgeStateFlow = remember { MutableStateFlow(bridgeState) }
+    SideEffect {
+        snapshotFlow.value = snapshot
+        bridgeStateFlow.value = bridgeState
+    }
+    MobiGlasWatchRoot(
+        snapshotFlow = snapshotFlow,
+        bridgeStateFlow = bridgeStateFlow,
+        config = config,
+        onUpdateConfig = onUpdateConfig,
+    )
 }
 
 private fun PlayerTelemetrySnapshot.pilotHandle(): String =
@@ -158,7 +292,7 @@ private fun PhysicalStatusPage(
         else -> palette.accent
     }
 
-    ScreenScaffold(timeText = {}) { contentPadding ->
+    ScreenScaffold(timeText = {}) { _ ->
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
             SuitLinkBackdrop(isAmbient = isAmbient, showReticle = true)
 
@@ -169,15 +303,7 @@ private fun PhysicalStatusPage(
             )
 
             if (!snapshot.isLiveInGame) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .padding(horizontal = 30.dp),
-                ) {
-                    OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
-                }
+                OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
             } else {
                 val pods = buildList {
                     if (PlayerStatId.HEALTH in config.visibleStats) {
@@ -286,7 +412,7 @@ private fun SuitEnvironmentPage(
         else -> palette.safe
     }
 
-    ScreenScaffold(timeText = {}) { contentPadding ->
+    ScreenScaffold(timeText = {}) { _ ->
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
             SuitLinkBackdrop(isAmbient = isAmbient, showReticle = true)
 
@@ -297,15 +423,7 @@ private fun SuitEnvironmentPage(
             )
 
             if (!snapshot.isLiveInGame) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .padding(horizontal = 30.dp),
-                ) {
-                    OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
-                }
+                OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
             } else {
                 val pods = buildList {
                     if (PlayerStatId.ATMOSPHERE in config.visibleStats) {
@@ -394,6 +512,7 @@ private fun LocationContractPage(
     bridgeState: WatchBridgeState,
     config: MobiGlasConfig,
     isAmbient: Boolean,
+    isPageActive: Boolean = true,
 ) {
     val palette = LocalSuitLinkPalette.current
     val (systemLine, localTitle) = formatLocationHeaderAndTitle(snapshot)
@@ -414,7 +533,7 @@ private fun LocationContractPage(
         }
     }
 
-    ScreenScaffold(timeText = {}) { contentPadding ->
+    ScreenScaffold(timeText = {}) { _ ->
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
             SuitLinkBackdrop(isAmbient = isAmbient, showReticle = true)
 
@@ -442,6 +561,7 @@ private fun LocationContractPage(
                     contractTitle = contractTitle,
                     contractObjective = contract?.objectiveText,
                     isAmbient = isAmbient,
+                    isPageActive = isPageActive,
                 )
             }
 
@@ -462,6 +582,12 @@ private fun WatchSettingsPage(
     val palette = LocalSuitLinkPalette.current
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
+    val switchColors = SwitchButtonDefaults.switchButtonColors(
+        checkedContainerColor = palette.podFill,
+        uncheckedContainerColor = palette.podFill.copy(alpha = 0.65f),
+        checkedContentColor = palette.textPrimary,
+        uncheckedContentColor = palette.textSecondary,
+    )
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         SuitLinkBackdrop(
@@ -498,7 +624,7 @@ private fun WatchSettingsPage(
                 contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                item {
+                item(key = "header") {
                     ListHeader(
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
@@ -516,19 +642,14 @@ private fun WatchSettingsPage(
                     }
                 }
 
-                item {
+                item(key = "haptics") {
                     SwitchButton(
                         checked = config.alertConfig.hapticsEnabled,
                         onCheckedChange = { enabled ->
                             onUpdateConfig { it.copy(alertConfig = it.alertConfig.copy(hapticsEnabled = enabled)) }
                         },
                         label = { Text("Hazard Haptics", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = SwitchButtonDefaults.switchButtonColors(
-                            checkedContainerColor = palette.podFill,
-                            uncheckedContainerColor = palette.podFill.copy(alpha = 0.65f),
-                            checkedContentColor = palette.textPrimary,
-                            uncheckedContentColor = palette.textSecondary,
-                        ),
+                        colors = switchColors,
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -537,17 +658,12 @@ private fun WatchSettingsPage(
                     )
                 }
 
-                item {
+                item(key = "fahrenheit") {
                     SwitchButton(
                         checked = config.useFahrenheit,
                         onCheckedChange = { useF -> onUpdateConfig { it.copy(useFahrenheit = useF) } },
                         label = { Text("Fahrenheit (°F)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = SwitchButtonDefaults.switchButtonColors(
-                            checkedContainerColor = palette.podFill,
-                            uncheckedContainerColor = palette.podFill.copy(alpha = 0.65f),
-                            checkedContentColor = palette.textPrimary,
-                            uncheckedContentColor = palette.textSecondary,
-                        ),
+                        colors = switchColors,
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -556,17 +672,12 @@ private fun WatchSettingsPage(
                     )
                 }
 
-                item {
+                item(key = "keep_awake") {
                     SwitchButton(
                         checked = config.keepScreenOnWhilePlaying,
                         onCheckedChange = { awake -> onUpdateConfig { it.copy(keepScreenOnWhilePlaying = awake) } },
                         label = { Text("Keep Awake", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = SwitchButtonDefaults.switchButtonColors(
-                            checkedContainerColor = palette.podFill,
-                            uncheckedContainerColor = palette.podFill.copy(alpha = 0.65f),
-                            checkedContentColor = palette.textPrimary,
-                            uncheckedContentColor = palette.textSecondary,
-                        ),
+                        colors = switchColors,
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -575,7 +686,7 @@ private fun WatchSettingsPage(
                     )
                 }
 
-                items(ThemePreset.entries) { preset ->
+                items(ThemePreset.entries, key = { it.name }) { preset ->
                     val isSelected = config.themePreset == preset
                     val presetColor = Color(preset.primaryHex)
                     Button(
@@ -609,7 +720,7 @@ private fun WatchSettingsPage(
                     )
                 }
 
-                item {
+                item(key = "disclaimer") {
                     Text(
                         text = "Unofficial Star Citizen companion. Not endorsed by RSI/CIG.",
                         style = MaterialTheme.typography.labelSmall,

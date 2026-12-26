@@ -88,21 +88,51 @@ class WearBridgeClient(
     )
 
     private val writeMutex = Mutex()
+    private val nodeCacheMutex = Mutex()
+    private var cachedWatchNodes: Set<String> = emptySet()
+    private var cachedWatchNodesAtMs: Long = 0L
     private var lastDataWriteMs: Long = 0L
     private var lastSnapshot: PlayerTelemetrySnapshot? = null
 
     suspend fun connectedWatchCount(): Int =
         runCatchingCancellable { transport.connectedNodeIds().size }.getOrDefault(0)
 
+    private suspend fun getCachedReachableWatchNodes(): Set<String> {
+        val now = nowMs()
+        nodeCacheMutex.withLock {
+            if (cachedWatchNodes.isNotEmpty() && (now - cachedWatchNodesAtMs) < NODE_CACHE_TTL_MS) {
+                return cachedWatchNodes
+            }
+        }
+        val fresh = runCatchingCancellable { transport.reachableWatchNodeIds() }.getOrDefault(emptySet())
+        nodeCacheMutex.withLock {
+            cachedWatchNodes = fresh
+            cachedWatchNodesAtMs = nowMs()
+        }
+        return fresh
+    }
+
+    private suspend fun invalidateWatchNodeCache() {
+        nodeCacheMutex.withLock {
+            cachedWatchNodes = emptySet()
+            cachedWatchNodesAtMs = 0L
+        }
+    }
+
     suspend fun pushTelemetry(snapshot: PlayerTelemetrySnapshot) {
         val payload = ProtocolJson.encodeSnapshot(snapshot)
 
-        // 1. Live push to active watch nodes via MessageClient (low overhead, no persistent write)
-        val nodes = runCatchingCancellable { transport.reachableWatchNodeIds() }.getOrDefault(emptySet())
+        // 1. Live push to active watch nodes via MessageClient (cached node lookup avoids 2 Hz Binder IPCs)
+        val nodes = getCachedReachableWatchNodes()
+        var sendFailed = false
         for (nodeId in nodes) {
-            runCatchingCancellable {
+            val result = runCatchingCancellable {
                 transport.sendMessage(nodeId, DataLayerPaths.PATH_TELEMETRY_LIVE, payload)
             }
+            if (result.isFailure) sendFailed = true
+        }
+        if (sendFailed) {
+            invalidateWatchNodeCache()
         }
 
         // 2. DataClient snapshot for complications & Wear OS widget
@@ -143,6 +173,7 @@ class WearBridgeClient(
     }
 
     suspend fun setBridgeActiveCapability(active: Boolean) {
+        invalidateWatchNodeCache()
         runCatchingCancellable {
             if (active) {
                 transport.addLocalCapability(DataLayerPaths.CAPABILITY_PHONE_BRIDGE_ACTIVE)
@@ -177,6 +208,7 @@ class WearBridgeClient(
         pcConfigured: Boolean,
         latestSnapshot: PlayerTelemetrySnapshot,
     ) {
+        invalidateWatchNodeCache()
         setBridgeActiveCapability(bridgeRunning)
         val now = nowMs()
         if (!bridgeRunning) {
@@ -232,6 +264,18 @@ class WearBridgeClient(
     companion object {
         const val CRITICAL_DATA_COOLDOWN_MS = 2_000L
         const val ROUTINE_DATA_COOLDOWN_MS = 15_000L
+        const val NODE_CACHE_TTL_MS = 5_000L
+
+        /**
+         * Pure helper deciding whether [next] contains a semantic bridge status change
+         * that warrants urgent DataClient/MessageClient broadcast.
+         */
+        fun shouldPushBridgeStatus(prev: BridgeStatus?, next: BridgeStatus): Boolean =
+            prev == null ||
+                prev.bridgeRunning != next.bridgeRunning ||
+                prev.pcConfigured != next.pcConfigured ||
+                prev.pcConnectionState != next.pcConnectionState ||
+                prev.statusDetail != next.statusDetail
 
         /**
          * Pure decision helper determining whether [next] should be flushed to DataClient.

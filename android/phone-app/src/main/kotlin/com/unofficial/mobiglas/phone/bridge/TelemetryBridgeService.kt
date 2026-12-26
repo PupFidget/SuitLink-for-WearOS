@@ -92,36 +92,42 @@ class TelemetryBridgeService : LifecycleService() {
                 updatedAtUnixMs = now,
                 statusDetail = "Connecting to ${LanHostValidator.stripZoneId(connection.host)}:${connection.port}...",
             )
+            var lastNotificationText = statusSummary(ConnectionState.CONNECTING)
+            var lastPushedStatus = BridgeStatus(
+                bridgeRunning = true,
+                pcConfigured = true,
+                pcConnectionState = ConnectionState.CONNECTING,
+                statusDetail = connectingSnap.statusDetail,
+                updatedAtUnixMs = now,
+            )
             _latestSnapshot.value = connectingSnap
-            updateNotification(statusSummary(ConnectionState.CONNECTING))
+            updateNotification(lastNotificationText)
 
             wearBridge.setBridgeActiveCapability(true)
-            wearBridge.pushBridgeStatus(
-                BridgeStatus(
-                    bridgeRunning = true,
-                    pcConfigured = true,
-                    pcConnectionState = ConnectionState.CONNECTING,
-                    statusDetail = connectingSnap.statusDetail,
-                    updatedAtUnixMs = now,
-                )
-            )
+            wearBridge.pushBridgeStatus(lastPushedStatus)
             wearBridge.pushConfig(configRepo.current())
 
             telemetrySource.start(this, connection)
             telemetrySource.snapshots.collect { snap ->
                 if (serviceGeneration.get() != gen) return@collect
                 _latestSnapshot.value = snap
-                updateNotification(statusSummary(snap.connectionState))
+                val nextNotificationText = statusSummary(snap.connectionState)
+                if (nextNotificationText != lastNotificationText) {
+                    lastNotificationText = nextNotificationText
+                    updateNotification(nextNotificationText)
+                }
                 wearBridge.pushTelemetry(snap)
-                wearBridge.pushBridgeStatus(
-                    BridgeStatus(
-                        bridgeRunning = true,
-                        pcConfigured = true,
-                        pcConnectionState = snap.connectionState,
-                        statusDetail = snap.statusDetail,
-                        updatedAtUnixMs = System.currentTimeMillis(),
-                    )
+                val candidateStatus = BridgeStatus(
+                    bridgeRunning = true,
+                    pcConfigured = true,
+                    pcConnectionState = snap.connectionState,
+                    statusDetail = snap.statusDetail,
+                    updatedAtUnixMs = System.currentTimeMillis(),
                 )
+                if (WearBridgeClient.shouldPushBridgeStatus(lastPushedStatus, candidateStatus)) {
+                    lastPushedStatus = candidateStatus
+                    wearBridge.pushBridgeStatus(candidateStatus)
+                }
             }
         }
     }

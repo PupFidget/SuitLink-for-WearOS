@@ -3,6 +3,7 @@ package com.unofficial.mobiglas.wear.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -202,29 +203,33 @@ fun SuitLinkTheme(
     config: MobiGlasConfig,
     content: @Composable () -> Unit,
 ) {
-    val palette = suitLinkPaletteFor(config)
-    val surface = Color(config.themePreset.surfaceHex)
-    val colorScheme = ColorScheme(
-        primary = palette.accent,
-        primaryDim = palette.accent.copy(alpha = 0.72f),
-        onPrimary = Color(0xFF00141A),
-        primaryContainer = surface,
-        onPrimaryContainer = palette.textHero,
-        secondary = palette.accentSecondary,
-        secondaryDim = palette.accentSecondary.copy(alpha = 0.72f),
-        onSecondary = Color(0xFF00141A),
-        surfaceContainer = surface,
-        surfaceContainerLow = surface.copy(alpha = 0.72f),
-        surfaceContainerHigh = surface,
-        onSurface = palette.textPrimary,
-        onSurfaceVariant = palette.textSecondary,
-        outline = palette.podBorder,
-        outlineVariant = palette.trackArc,
-        background = Color.Black,
-        onBackground = palette.textPrimary,
-        error = palette.hazard,
-        onError = Color(0xFF280003),
-    )
+    val palette = remember(config.themePreset, config.customAccentArgb) {
+        suitLinkPaletteFor(config)
+    }
+    val colorScheme = remember(config.themePreset, config.customAccentArgb) {
+        val surface = Color(config.themePreset.surfaceHex)
+        ColorScheme(
+            primary = palette.accent,
+            primaryDim = palette.accent.copy(alpha = 0.72f),
+            onPrimary = Color(0xFF00141A),
+            primaryContainer = surface,
+            onPrimaryContainer = palette.textHero,
+            secondary = palette.accentSecondary,
+            secondaryDim = palette.accentSecondary.copy(alpha = 0.72f),
+            onSecondary = Color(0xFF00141A),
+            surfaceContainer = surface,
+            surfaceContainerLow = surface.copy(alpha = 0.72f),
+            surfaceContainerHigh = surface,
+            onSurface = palette.textPrimary,
+            onSurfaceVariant = palette.textSecondary,
+            outline = palette.podBorder,
+            outlineVariant = palette.trackArc,
+            background = Color.Black,
+            onBackground = palette.textPrimary,
+            error = palette.hazard,
+            onError = Color(0xFF280003),
+        )
+    }
 
     CompositionLocalProvider(LocalSuitLinkPalette provides palette) {
         MaterialTheme(

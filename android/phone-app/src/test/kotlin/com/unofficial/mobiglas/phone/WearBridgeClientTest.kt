@@ -160,4 +160,57 @@ class WearBridgeClientTest {
         val lastStatusItem = transport.putItems.last { it.path == DataLayerPaths.PATH_BRIDGE_STATUS }
         assertFalse(ProtocolJson.decodeBridgeStatus(lastStatusItem.payloadJson.encodeToByteArray()).bridgeRunning)
     }
+
+    @Test
+    fun shouldPushBridgeStatusSkipsUnchangedHeartbeatsAndFlushesSemanticChanges() {
+        val base = BridgeStatus(
+            bridgeRunning = true,
+            pcConfigured = true,
+            pcConnectionState = ConnectionState.ACTIVE,
+            statusDetail = null,
+            updatedAtUnixMs = 1_000L,
+        )
+        assertTrue(WearBridgeClient.shouldPushBridgeStatus(null, base))
+        assertFalse(
+            "Timestamp-only heartbeat must not trigger urgent bridge status push",
+            WearBridgeClient.shouldPushBridgeStatus(base, base.copy(updatedAtUnixMs = 1_500L)),
+        )
+        assertTrue(
+            WearBridgeClient.shouldPushBridgeStatus(base, base.copy(pcConnectionState = ConnectionState.INCAPACITATED)),
+        )
+        assertTrue(
+            WearBridgeClient.shouldPushBridgeStatus(base, base.copy(statusDetail = "Timed out")),
+        )
+        assertTrue(
+            WearBridgeClient.shouldPushBridgeStatus(base, base.copy(bridgeRunning = false)),
+        )
+    }
+
+    @Test
+    fun pushTelemetryCachesReachableWatchNodeLookupsWithinFiveSeconds() = runBlocking {
+        var now = 1_000L
+        var lookupCount = 0
+        val countingTransport = object : WearDataLayerTransport {
+            override suspend fun connectedNodeIds(): Set<String> = setOf("watch-1")
+            override suspend fun reachableWatchNodeIds(): Set<String> {
+                lookupCount++
+                return setOf("watch-1")
+            }
+            override suspend fun sendMessage(nodeId: String, path: String, payload: ByteArray) = Unit
+            override suspend fun putDataItem(path: String, payloadJson: String, updatedAtMs: Long, urgent: Boolean) = Unit
+            override suspend fun addLocalCapability(capability: String) = Unit
+            override suspend fun removeLocalCapability(capability: String) = Unit
+        }
+        val client = WearBridgeClient(transport = countingTransport, nowMs = { now })
+
+        repeat(4) { i ->
+            client.pushTelemetry(PlayerTelemetrySnapshot(connectionState = ConnectionState.ACTIVE, sequence = i.toLong()))
+            now += 500L
+        }
+        assertEquals("Four 500ms pushes within 5s should perform only 1 node lookup", 1, lookupCount)
+
+        now += 5_000L
+        client.pushTelemetry(PlayerTelemetrySnapshot(connectionState = ConnectionState.ACTIVE, sequence = 5L))
+        assertEquals("Lookup should refresh after 5s TTL expires", 2, lookupCount)
+    }
 }

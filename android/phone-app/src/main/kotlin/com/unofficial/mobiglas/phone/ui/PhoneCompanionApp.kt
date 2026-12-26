@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +69,7 @@ import com.unofficial.mobiglas.protocol.GameConnectionConfig
 import com.unofficial.mobiglas.protocol.MobiGlasConfig
 import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
 import com.unofficial.mobiglas.protocol.ThemePreset
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,7 +78,7 @@ fun PhoneCompanionApp(
     connection: GameConnectionConfig?,
     bridgeRunning: Boolean,
     connectedWatches: Int,
-    snapshot: PlayerTelemetrySnapshot,
+    snapshotFlow: StateFlow<PlayerTelemetrySnapshot>,
     config: MobiGlasConfig,
     onSaveConnection: (GameConnectionConfig) -> Unit,
     onClearConnection: () -> Unit,
@@ -146,7 +148,7 @@ fun PhoneCompanionApp(
                     connection = connection,
                     bridgeRunning = bridgeRunning,
                     connectedWatches = connectedWatches,
-                    snapshot = snapshot,
+                    snapshotFlow = snapshotFlow,
                     onOpenConnectionDialog = { showConnectionDialog = true },
                     onClearConnection = onClearConnection,
                     onToggleBridge = onToggleBridge,
@@ -177,12 +179,13 @@ private fun LinkTab(
     connection: GameConnectionConfig?,
     bridgeRunning: Boolean,
     connectedWatches: Int,
-    snapshot: PlayerTelemetrySnapshot,
+    snapshotFlow: StateFlow<PlayerTelemetrySnapshot>,
     onOpenConnectionDialog: () -> Unit,
     onClearConnection: () -> Unit,
     onToggleBridge: (Boolean) -> Unit,
     onTestConnection: (suspend (GameConnectionConfig) -> ConnectionProbeResult)? = null,
 ) {
+    val snapshot by snapshotFlow.collectAsState()
     val scope = rememberCoroutineScope()
     var isTesting by remember { mutableStateOf(false) }
     var probeResult by remember(connection) { mutableStateOf<ConnectionProbeResult?>(null) }

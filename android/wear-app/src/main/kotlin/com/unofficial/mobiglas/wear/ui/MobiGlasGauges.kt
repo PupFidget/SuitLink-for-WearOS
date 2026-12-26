@@ -23,18 +23,26 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.CurvedAlignment
@@ -115,30 +123,46 @@ internal fun rowSpecFor(slot: HudPodSlot): PodRowSpec = when (slot) {
     )
 }
 
-/**
- * Full-screen SuitLink OLED backdrop for the watch app (no bezel side gauges):
- * radial depth glow (`#051018` -> `#030A10` -> `#000000`), radially fading
- * 16px-pitch dot-matrix grid, 9h/3h reticle ticks, and 4 rotated framing brackets.
- */
-@Composable
-fun SuitLinkBackdrop(
-    isAmbient: Boolean,
-    showReticle: Boolean = true,
-    modifier: Modifier = Modifier,
-) {
-    val palette = LocalSuitLinkPalette.current
+private data class BackdropCacheKey(
+    val widthPx: Int,
+    val heightPx: Int,
+    val isAmbient: Boolean,
+    val showReticle: Boolean,
+    val radialCenterArgb: Int,
+    val radialMidArgb: Int,
+    val dotColorArgb: Int,
+    val reticleTickArgb: Int,
+)
 
-    Canvas(modifier = modifier.fillMaxSize()) {
+private const val MAX_BACKDROP_CACHE_ENTRIES = 6
+private val backdropCache = object : LinkedHashMap<BackdropCacheKey, ImageBitmap>(MAX_BACKDROP_CACHE_ENTRIES, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<BackdropCacheKey, ImageBitmap>?): Boolean =
+        size > MAX_BACKDROP_CACHE_ENTRIES
+}
+
+private fun getOrRenderBackdropBitmap(
+    key: BackdropCacheKey,
+    palette: SuitLinkPalette,
+    density: Density,
+    layoutDirection: LayoutDirection,
+): ImageBitmap {
+    synchronized(backdropCache) {
+        backdropCache[key]?.let { return it }
+    }
+
+    val bitmap = ImageBitmap(key.widthPx, key.heightPx, ImageBitmapConfig.Argb8888)
+    val canvas = ComposeCanvas(bitmap)
+    val size = Size(key.widthPx.toFloat(), key.heightPx.toFloat())
+
+    CanvasDrawScope().draw(density, layoutDirection, canvas, size) {
         drawRect(color = Color.Black)
 
-        val w = size.width
-        val h = size.height
-        val cx = w / 2f
-        val cy = h / 2f
-        val half = minOf(w, h) / 2f
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val half = minOf(size.width, size.height) / 2f
         val rMax = half * 0.88f
 
-        if (!isAmbient) {
+        if (!key.isAmbient) {
             drawCircle(
                 brush = Brush.radialGradient(
                     0.00f to palette.radialCenter,
@@ -173,10 +197,10 @@ fun SuitLinkBackdrop(
             }
         }
 
-        if (showReticle) {
+        if (key.showReticle) {
             // Horizontal 9h & 3h reticle ticks matching watchface.xml;
             // 12h & 6h framing brackets are rendered dynamically around curved header/footer text.
-            val tickColor = if (isAmbient) palette.reticleTick.copy(alpha = 0.24f) else palette.reticleTick
+            val tickColor = if (key.isAmbient) palette.reticleTick.copy(alpha = 0.24f) else palette.reticleTick
             val tickOuter = half * (211.5f / 225f)
             val tickInner = half * (195.4f / 225f)
             val tickStroke = 1.35.dp.toPx()
@@ -196,6 +220,50 @@ fun SuitLinkBackdrop(
             )
         }
     }
+
+    synchronized(backdropCache) {
+        backdropCache[key] = bitmap
+    }
+    return bitmap
+}
+
+/**
+ * Full-screen SuitLink OLED backdrop for the watch app (no bezel side gauges):
+ * radial depth glow (`#051018` -> `#030A10` -> `#000000`), radially fading
+ * 16px-pitch dot-matrix grid, and 9h/3h reticle ticks — cached into a shared
+ * offscreen `ImageBitmap` so every frame blits a single GPU texture.
+ */
+@Composable
+fun SuitLinkBackdrop(
+    isAmbient: Boolean,
+    showReticle: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalSuitLinkPalette.current
+    val density = LocalDensity.current
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val wPx = size.width.toInt().coerceAtLeast(1)
+                val hPx = size.height.toInt().coerceAtLeast(1)
+                val key = BackdropCacheKey(
+                    widthPx = wPx,
+                    heightPx = hPx,
+                    isAmbient = isAmbient,
+                    showReticle = showReticle,
+                    radialCenterArgb = palette.radialCenter.toArgb(),
+                    radialMidArgb = palette.radialMid.toArgb(),
+                    dotColorArgb = palette.dotColor.toArgb(),
+                    reticleTickArgb = palette.reticleTick.toArgb(),
+                )
+                val bitmap = getOrRenderBackdropBitmap(key, palette, density, layoutDirection)
+                onDrawBehind {
+                    drawImage(bitmap)
+                }
+            },
+    )
 }
 
 private fun dotFadeAlpha(t: Float): Float = when {
@@ -292,20 +360,32 @@ internal fun buildSixPodVertices(slot: HudPodSlot): List<Pair<Double, Double>> {
     return pts.map { (px, py) -> (cx + (px - cx) * signX) to py }
 }
 
-fun buildSixPodPath(slot: HudPodSlot, canvasSize: Size): Path {
-    val scale = minOf(canvasSize.width, canvasSize.height) / 450.0
-    val midX = canvasSize.width / 2.0
-    val midY = canvasSize.height / 2.0
-    val verts = buildSixPodVertices(slot)
-    val path = Path()
-    verts.forEachIndexed { idx, (px, py) ->
-        val sx = (midX + (px - 225.0) * scale).toFloat()
-        val sy = (midY + (py - 225.0) * scale).toFloat()
-        if (idx == 0) path.moveTo(sx, sy) else path.lineTo(sx, sy)
-    }
-    path.close()
-    return path
+private val cachedSixPodVerticesBySlot: Map<HudPodSlot, List<Pair<Double, Double>>> by lazy {
+    HudPodSlot.entries.associateWith { buildSixPodVertices(it) }
 }
+
+private val cachedLocationHeroVertices: List<Pair<Double, Double>> by lazy {
+    buildFullWidthBezelPodVertices(yTop = 90.0, yBot = 194.0)
+}
+
+private val cachedLocationContractVertices: List<Pair<Double, Double>> by lazy {
+    buildFullWidthBezelPodVertices(yTop = 286.0, yBot = 356.0)
+}
+
+private val cachedLocationWingLeftVertices: List<Pair<Double, Double>> by lazy {
+    buildLocationWingPodVertices(isRight = false)
+}
+
+private val cachedLocationWingRightVertices: List<Pair<Double, Double>> by lazy {
+    buildLocationWingPodVertices(isRight = true)
+}
+
+private val cachedSystemStatusVertices: List<Pair<Double, Double>> by lazy {
+    buildFullWidthBezelPodVertices(yTop = 148.0, yBot = 302.0)
+}
+
+fun buildSixPodPath(slot: HudPodSlot, canvasSize: Size): Path =
+    verticesToScaledPath(cachedSixPodVerticesBySlot.getValue(slot), canvasSize)
 
 /**
  * Shared C1-smooth vertex generator in normalized `450 × 450` space for full-width
@@ -379,7 +459,7 @@ internal fun buildLocationContractPodVertices(): List<Pair<Double, Double>> =
     buildFullWidthBezelPodVertices(yTop = 286.0, yBot = 356.0)
 
 fun buildLocationContractPodPath(canvasSize: Size): Path =
-    verticesToScaledPath(buildLocationContractPodVertices(), canvasSize)
+    verticesToScaledPath(cachedLocationContractVertices, canvasSize)
 
 /**
  * Computes exact C1-smooth vertex loop in normalized `450 × 450` space for the wide
@@ -458,10 +538,10 @@ private fun verticesToScaledPath(verts: List<Pair<Double, Double>>, canvasSize: 
 }
 
 fun buildLocationHeroPodPath(canvasSize: Size): Path =
-    verticesToScaledPath(buildLocationHeroPodVertices(), canvasSize)
+    verticesToScaledPath(cachedLocationHeroVertices, canvasSize)
 
 fun buildLocationWingPodPath(isRight: Boolean, canvasSize: Size): Path =
-    verticesToScaledPath(buildLocationWingPodVertices(isRight), canvasSize)
+    verticesToScaledPath(if (isRight) cachedLocationWingRightVertices else cachedLocationWingLeftVertices, canvasSize)
 
 /**
  * Spatial Location tab layout matching Stitch `"Suitlink Location Tab (Redesigned)"`:
@@ -485,6 +565,7 @@ fun SuitLinkLocationLayout(
     contractTitle: String?,
     contractObjective: String?,
     isAmbient: Boolean,
+    isPageActive: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalSuitLinkPalette.current
@@ -494,6 +575,7 @@ fun SuitLinkLocationLayout(
     val lawBorder = if (isAmbient) ambientBorder else lawAccentColor
     val crimeBorder = if (isAmbient) ambientBorder else crimeAccentColor
     val contractBorder = if (isAmbient) ambientBorder else palette.podBorder
+    val animateMarquee = !isAmbient && isPageActive
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dim = minOf(maxWidth, maxHeight)
@@ -563,7 +645,7 @@ fun SuitLinkLocationLayout(
                     .offset(y = dim * ((158f - 225f) / 450f))
                     .size(width = dim * (292f / 450f), height = dim * (42f / 450f))
                     .then(
-                        if (!isAmbient) {
+                        if (animateMarquee) {
                             Modifier
                                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                                 .drawWithContent {
@@ -589,8 +671,8 @@ fun SuitLinkLocationLayout(
                     color = if (isAmbient) palette.textHero.copy(alpha = 0.55f) else palette.textHero,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    overflow = if (isAmbient) TextOverflow.Ellipsis else TextOverflow.Clip,
-                    modifier = if (!isAmbient) {
+                    overflow = if (animateMarquee) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = if (animateMarquee) {
                         Modifier.basicMarquee(
                             iterations = Int.MAX_VALUE,
                             initialDelayMillis = 1500,
@@ -654,8 +736,8 @@ fun SuitLinkLocationLayout(
                         color = if (isAmbient) palette.accentSecondary.copy(alpha = 0.35f) else palette.accentSecondary,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
-                        overflow = if (isAmbient) TextOverflow.Ellipsis else TextOverflow.Clip,
-                        modifier = if (!isAmbient) {
+                        overflow = if (animateMarquee) TextOverflow.Clip else TextOverflow.Ellipsis,
+                        modifier = if (animateMarquee) {
                             Modifier.basicMarquee(
                                 iterations = Int.MAX_VALUE,
                                 initialDelayMillis = 1500,
@@ -704,9 +786,15 @@ private fun LocationWingContent(
     }
 }
 
+@Immutable
+data class SixPodGridState(
+    val pods: List<PodSlotData>,
+)
+
 /**
  * Spatial 2×3 grid rendering 6 exact curved watch-face annular-sector HUD pods
  * (bottom pair visibly more compact along the lower bezel curve).
+ * Uses `drawWithCache` + precomputed vertex lists so `Path`s are built once per size/state.
  */
 @Composable
 fun SuitLinkSixPodGrid(
@@ -719,20 +807,26 @@ fun SuitLinkSixPodGrid(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val dim = minOf(maxWidth, maxHeight)
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val fill = if (isAmbient) Color.Black else palette.podFill
-            val strokeW = 1.25.dp.toPx()
-            pods.forEach { pod ->
-                val path = buildSixPodPath(pod.slot, size)
-                val border = if (isAmbient) Color(0xFF3A4A54) else (pod.borderAccent ?: palette.podBorder)
-                drawPath(path = path, color = fill)
-                drawPath(
-                    path = path,
-                    color = border,
-                    style = Stroke(width = strokeW, join = StrokeJoin.Round),
-                )
-            }
-        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val fill = if (isAmbient) Color.Black else palette.podFill
+                    val ambientBorder = Color(0xFF3A4A54)
+                    val podStroke = Stroke(width = 1.25.dp.toPx(), join = StrokeJoin.Round)
+                    val podDraws = pods.map { pod ->
+                        val path = buildSixPodPath(pod.slot, size)
+                        val border = if (isAmbient) ambientBorder else (pod.borderAccent ?: palette.podBorder)
+                        path to border
+                    }
+                    onDrawBehind {
+                        podDraws.forEach { (path, border) ->
+                            drawPath(path = path, color = fill)
+                            drawPath(path = path, color = border, style = podStroke)
+                        }
+                    }
+                },
+        )
 
         pods.forEach { pod ->
             val row = rowSpecFor(pod.slot)
@@ -810,7 +904,7 @@ internal fun buildSystemStatusPodVertices(): List<Pair<Double, Double>> =
     buildFullWidthBezelPodVertices(yTop = 148.0, yBot = 302.0)
 
 fun buildSystemStatusPodPath(canvasSize: Size): Path =
-    verticesToScaledPath(buildSystemStatusPodVertices(), canvasSize)
+    verticesToScaledPath(cachedSystemStatusVertices, canvasSize)
 
 /**
  * Curved bezel-conforming system-message pod (PHONE OFFLINE, BRIDGE STOPPED,

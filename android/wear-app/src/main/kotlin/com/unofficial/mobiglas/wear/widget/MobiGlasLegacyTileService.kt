@@ -16,7 +16,11 @@ import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
 import com.unofficial.mobiglas.protocol.ThemePreset
 import com.unofficial.mobiglas.wear.MainActivity
 import com.unofficial.mobiglas.wear.data.WearTelemetryRepository
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Coexistence TileService for Wear OS 5/6 devices that do not render partial-height
@@ -25,10 +29,34 @@ import kotlinx.coroutines.runBlocking
  */
 class MobiGlasLegacyTileService : TileService() {
 
-    override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
-        val snapshot = runBlocking { WearTelemetryRepository.readLatestSnapshot(applicationContext) }
-        val config = runBlocking { WearTelemetryRepository.readConfig(applicationContext) }
-        val fallbackName = runBlocking { WearTelemetryRepository.readLastKnownPlayerName(applicationContext) }
+    private val tileScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onDestroy() {
+        tileScope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> =
+        CallbackToFutureAdapter.getFuture { completer ->
+            val job = tileScope.launch {
+                try {
+                    val snapshot = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+                    val config = WearTelemetryRepository.readConfig(applicationContext)
+                    val fallbackName = WearTelemetryRepository.readLastKnownPlayerName(applicationContext)
+                    completer.set(buildTile(snapshot, config, fallbackName))
+                } catch (t: Throwable) {
+                    completer.setException(t)
+                }
+            }
+            completer.addCancellationListener({ job.cancel() }, { it.run() })
+            "suitlink_tile_request"
+        }
+
+    private fun buildTile(
+        snapshot: PlayerTelemetrySnapshot,
+        config: com.unofficial.mobiglas.protocol.MobiGlasConfig,
+        fallbackName: String?,
+    ): TileBuilders.Tile {
 
         val launchActivity = ActionBuilders.LaunchAction.Builder()
             .setAndroidActivity(
@@ -178,7 +206,7 @@ class MobiGlasLegacyTileService : TileService() {
             )
             .build()
 
-        val tile = TileBuilders.Tile.Builder()
+        return TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
             .setTileTimeline(
                 TimelineBuilders.Timeline.Builder()
@@ -190,8 +218,6 @@ class MobiGlasLegacyTileService : TileService() {
                     .build(),
             )
             .build()
-
-        return immediateFuture(tile)
     }
 
     override fun onTileResourcesRequest(

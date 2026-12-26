@@ -32,7 +32,9 @@ import androidx.compose.remote.creation.compose.state.rsp
 import androidx.compose.remote.creation.compose.text.RemoteFontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import kotlin.math.abs
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.glance.wear.AssociateWithGlanceWearWidget
@@ -71,16 +73,13 @@ class MobiGlasWearWidget : GlanceWearWidget() {
         val config = WearTelemetryRepository.readConfig(context)
         val lastPlayerName = WearTelemetryRepository.readLastKnownPlayerName(context)
         val isLarge = params.containerType == ContainerInfo.CONTAINER_TYPE_LARGE
-        val bgBitmap: Bitmap? = BitmapFactory.decodeResource(
-            context.resources,
-            R.drawable.suitlink_widget_bg,
-        )
+        val bgBitmap: ImageBitmap? = getCachedBackgroundBitmap(context)
 
         return WearWidgetDocument(
             background = {
                 if (bgBitmap != null) {
                     RemoteImage(
-                        bitmap = RemoteImageBitmap(bgBitmap.asImageBitmap()),
+                        bitmap = RemoteImageBitmap(bgBitmap),
                         contentDescription = null,
                         modifier = RemoteModifier.fillMaxSize(),
                         contentScale = RemoteContentScale.Crop,
@@ -101,6 +100,97 @@ class MobiGlasWearWidget : GlanceWearWidget() {
                 fallbackPlayerName = lastPlayerName,
             )
         }
+    }
+
+    companion object {
+        @Volatile
+        private var cachedBgBitmap: ImageBitmap? = null
+
+        private fun getCachedBackgroundBitmap(context: Context): ImageBitmap? {
+            cachedBgBitmap?.let { return it }
+            return synchronized(this) {
+                cachedBgBitmap ?: BitmapFactory.decodeResource(
+                    context.resources,
+                    R.drawable.suitlink_widget_bg,
+                )?.asImageBitmap()?.also { cachedBgBitmap = it }
+            }
+        }
+    }
+}
+
+/**
+ * Thread-safe refresh throttle for GlanceWearWidget so background telemetry,
+ * bridge heartbeats, and node churn never trigger redundant widget rebuilds.
+ */
+object WidgetRefreshCoordinator {
+    const val CRITICAL_COOLDOWN_MS = 2_000L
+    const val ROUTINE_COOLDOWN_MS = 15_000L
+
+    private var lastPushMs: Long = 0L
+    private var lastPushed: PlayerTelemetrySnapshot? = null
+
+    fun shouldRefreshWidget(
+        prev: PlayerTelemetrySnapshot?,
+        next: PlayerTelemetrySnapshot,
+        lastPushMs: Long,
+        nowMs: Long,
+    ): Boolean {
+        if (prev == null) return true
+        val critical = prev.connectionState != next.connectionState ||
+            prev.isCriticalHealth != next.isCriticalHealth ||
+            prev.isHazardAtmosphere != next.isHazardAtmosphere
+        val minWait = if (critical) CRITICAL_COOLDOWN_MS else ROUTINE_COOLDOWN_MS
+        if (nowMs - lastPushMs < minWait) return false
+        if (critical) return true
+
+        return pctDelta(prev.healthPct, next.healthPct) >= 2f ||
+            pctDelta(prev.bloodOxygenPct, next.bloodOxygenPct) >= 2f ||
+            prev.breathableAtmosphere != next.breathableAtmosphere ||
+            floatDelta(prev.externalTempC, next.externalTempC) >= 1f ||
+            prev.locationLocal != next.locationLocal ||
+            prev.locationSystem != next.locationSystem ||
+            prev.playerName != next.playerName
+    }
+
+    @Synchronized
+    private fun claimRefreshIfDue(
+        snapshot: PlayerTelemetrySnapshot,
+        force: Boolean,
+        nowMs: Long,
+    ): Boolean {
+        if (!force && !shouldRefreshWidget(lastPushed, snapshot, lastPushMs, nowMs)) return false
+        if (force && (nowMs - lastPushMs) < CRITICAL_COOLDOWN_MS) return false
+        lastPushMs = nowMs
+        lastPushed = snapshot
+        return true
+    }
+
+    suspend fun maybeRequestRefresh(
+        context: Context,
+        snapshot: PlayerTelemetrySnapshot,
+        force: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+    ) {
+        if (!claimRefreshIfDue(snapshot, force, nowMs)) return
+        runCatching { MobiGlasWearWidget().triggerUpdateAll(context.applicationContext) }
+    }
+
+    @Synchronized
+    internal fun resetForTesting() {
+        lastPushMs = 0L
+        lastPushed = null
+    }
+
+    private fun pctDelta(a: Float?, b: Float?): Float {
+        if (a == null && b == null) return 0f
+        if (a == null || b == null) return 100f
+        return abs(a - b)
+    }
+
+    private fun floatDelta(a: Float?, b: Float?): Float {
+        if (a == null && b == null) return 0f
+        if (a == null || b == null) return Float.MAX_VALUE
+        return abs(a - b)
     }
 }
 

@@ -7,7 +7,6 @@
     <string name="theme_drake_amber">Drake Amber</string>
     <string name="theme_aegis_crimson">Aegis Crimson</string>
     <string name="theme_medic_emerald">Medic Emerald</string>
-    <string name="config_center_battery_label">Center Watch Battery</string>
     <string name="slot_1_name">Top-Left Arc (O2)</string>
     <string name="slot_2_name">Top-Right Arc (Hydration)</string>
     <string name="slot_3_name">Bottom-Left Arc (Nutrition)</string>

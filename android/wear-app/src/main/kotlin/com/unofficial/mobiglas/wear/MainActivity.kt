@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.foundation.LocalAmbientModeManager
@@ -23,9 +24,11 @@ import com.unofficial.mobiglas.protocol.DataLayerPaths
 import com.unofficial.mobiglas.protocol.MobiGlasConfig
 import com.unofficial.mobiglas.protocol.ProtocolJson
 import com.unofficial.mobiglas.wear.data.WearTelemetryRepository
-import com.unofficial.mobiglas.wear.ui.MobiGlasWatchApp
+import com.unofficial.mobiglas.wear.ui.MobiGlasWatchRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -124,16 +127,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val initialIsLive = WearTelemetryRepository.liveSnapshot.value.isLiveInGame
         setContent {
             val scope = rememberCoroutineScope()
             val ambientManager = rememberAmbientModeManager()
-            val snapshot by WearTelemetryRepository.liveSnapshot.collectAsState()
-            val bridgeState by WearTelemetryRepository.bridgeState.collectAsState()
-            val config by WearTelemetryRepository.configFlow(applicationContext)
-                .collectAsState(initial = MobiGlasConfig())
+            val configFlow = remember { WearTelemetryRepository.configFlow(applicationContext) }
+            val isLiveFlow = remember {
+                WearTelemetryRepository.liveSnapshot
+                    .map { it.isLiveInGame }
+                    .distinctUntilChanged()
+            }
+            val config by configFlow.collectAsState(initial = MobiGlasConfig())
+            val isLiveInGame by isLiveFlow.collectAsState(initial = initialIsLive)
+            val onUpdateConfig = remember<((MobiGlasConfig) -> MobiGlasConfig) -> Unit>(scope) {
+                { transform ->
+                    scope.launch(Dispatchers.IO) {
+                        WearTelemetryRepository.updateConfigFromWatch(applicationContext, transform)
+                    }
+                }
+            }
 
-            LaunchedEffect(config.keepScreenOnWhilePlaying, snapshot.isLiveInGame) {
-                if (config.keepScreenOnWhilePlaying && snapshot.isLiveInGame) {
+            LaunchedEffect(config.keepScreenOnWhilePlaying, isLiveInGame) {
+                if (config.keepScreenOnWhilePlaying && isLiveInGame) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -141,15 +156,11 @@ class MainActivity : ComponentActivity() {
             }
 
             CompositionLocalProvider(LocalAmbientModeManager provides ambientManager) {
-                MobiGlasWatchApp(
-                    snapshot = snapshot,
+                MobiGlasWatchRoot(
+                    snapshotFlow = WearTelemetryRepository.liveSnapshot,
+                    bridgeStateFlow = WearTelemetryRepository.bridgeState,
                     config = config,
-                    onUpdateConfig = { transform ->
-                        scope.launch {
-                            WearTelemetryRepository.updateConfigFromWatch(applicationContext, transform)
-                        }
-                    },
-                    bridgeState = bridgeState,
+                    onUpdateConfig = onUpdateConfig,
                 )
             }
         }

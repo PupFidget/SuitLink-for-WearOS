@@ -11,7 +11,7 @@ import com.google.android.gms.wearable.WearableListenerService
 import com.unofficial.mobiglas.protocol.DataLayerPaths
 import com.unofficial.mobiglas.protocol.ProtocolJson
 import com.unofficial.mobiglas.wear.complications.ComplicationRefreshCoordinator
-import com.unofficial.mobiglas.wear.widget.MobiGlasWearWidget
+import com.unofficial.mobiglas.wear.widget.WidgetRefreshCoordinator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +55,7 @@ class WearDataListenerService : WearableListenerService() {
                     HazardHapticController.evaluate(applicationContext, latest, cfg.alertConfig)
                     ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
                     if (persist || !latest.isLiveInGame) {
-                        runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+                        WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
                     }
                 }
             }
@@ -70,14 +70,18 @@ class WearDataListenerService : WearableListenerService() {
                     )
                     val latest = WearTelemetryRepository.liveSnapshot.value
                     ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
-                    runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+                    WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
                 }
             }
             DataLayerPaths.PATH_CONFIG_SYNC -> {
                 val config = runCatching { ProtocolJson.decodeConfig(data) }.getOrNull() ?: return
                 scope.launch {
                     WearTelemetryRepository.saveIncomingConfigIfNewer(applicationContext, config)
-                    runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+                    WidgetRefreshCoordinator.maybeRequestRefresh(
+                        applicationContext,
+                        WearTelemetryRepository.liveSnapshot.value,
+                        force = true,
+                    )
                 }
             }
         }
@@ -108,7 +112,7 @@ class WearDataListenerService : WearableListenerService() {
                         )
                         val latest = WearTelemetryRepository.liveSnapshot.value
                         ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
-                        runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+                        WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
                     }
                 }
                 DataLayerPaths.PATH_TELEMETRY_SNAPSHOT -> {
@@ -120,7 +124,7 @@ class WearDataListenerService : WearableListenerService() {
                         val cfg = WearTelemetryRepository.readConfig(applicationContext)
                         HazardHapticController.evaluate(applicationContext, latest, cfg.alertConfig)
                         ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
-                        runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+                        WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
                     }
                 }
                 DataLayerPaths.PATH_CONFIG_SYNC -> {
@@ -128,7 +132,11 @@ class WearDataListenerService : WearableListenerService() {
                         .getOrNull() ?: continue
                     scope.launch {
                         WearTelemetryRepository.saveIncomingConfigIfNewer(applicationContext, config)
-                        runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+                        WidgetRefreshCoordinator.maybeRequestRefresh(
+                            applicationContext,
+                            WearTelemetryRepository.liveSnapshot.value,
+                            force = true,
+                        )
                     }
                 }
             }
@@ -149,7 +157,7 @@ class WearDataListenerService : WearableListenerService() {
             }
             val latest = WearTelemetryRepository.liveSnapshot.value
             ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
-            runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+            WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
         }
     }
 
@@ -158,7 +166,7 @@ class WearDataListenerService : WearableListenerService() {
             WearTelemetryRepository.refreshBridgeState(applicationContext)
             val latest = WearTelemetryRepository.liveSnapshot.value
             ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
-            runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+            WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
         }
     }
 
@@ -174,7 +182,7 @@ class WearDataListenerService : WearableListenerService() {
             )
             val latest = WearTelemetryRepository.liveSnapshot.value
             ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
-            runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+            WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
         }
     }
 
@@ -187,7 +195,7 @@ class WearDataListenerService : WearableListenerService() {
             )
             val latest = WearTelemetryRepository.liveSnapshot.value
             ComplicationRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
-            runCatching { MobiGlasWearWidget().triggerUpdateAll(applicationContext) }
+            WidgetRefreshCoordinator.maybeRequestRefresh(applicationContext, latest)
         }
     }
 
