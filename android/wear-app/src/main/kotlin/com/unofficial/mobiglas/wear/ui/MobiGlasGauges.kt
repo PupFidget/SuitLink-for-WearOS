@@ -6,17 +6,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -35,12 +34,17 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ParentDataModifierNode
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -60,6 +64,7 @@ import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -227,10 +232,139 @@ private fun getOrRenderBackdropBitmap(
     return bitmap
 }
 
+private data class HudSlotParentData(
+    val offsetXFrac: Float,
+    val offsetYFrac: Float,
+    val widthFrac: Float?,
+    val heightFrac: Float?,
+)
+
+private class HudSlotNode(
+    var offsetXFrac: Float,
+    var offsetYFrac: Float,
+    var widthFrac: Float?,
+    var heightFrac: Float?,
+) : Modifier.Node(), ParentDataModifierNode {
+    override fun Density.modifyParentData(parentData: Any?): Any =
+        HudSlotParentData(offsetXFrac, offsetYFrac, widthFrac, heightFrac)
+}
+
+private data class HudSlotElement(
+    val offsetXFrac: Float,
+    val offsetYFrac: Float,
+    val widthFrac: Float?,
+    val heightFrac: Float?,
+) : ModifierNodeElement<HudSlotNode>() {
+    override fun create(): HudSlotNode = HudSlotNode(offsetXFrac, offsetYFrac, widthFrac, heightFrac)
+    override fun update(node: HudSlotNode) {
+        node.offsetXFrac = offsetXFrac
+        node.offsetYFrac = offsetYFrac
+        node.widthFrac = widthFrac
+        node.heightFrac = heightFrac
+    }
+    override fun InspectorInfo.inspectableProperties() {
+        name = "hudSlot"
+        properties["offsetXFrac"] = offsetXFrac
+        properties["offsetYFrac"] = offsetYFrac
+        properties["widthFrac"] = widthFrac
+        properties["heightFrac"] = heightFrac
+    }
+}
+
+private fun Modifier.hudSlot(
+    offsetXFrac: Float = 0f,
+    offsetYFrac: Float = 0f,
+    widthFrac: Float? = null,
+    heightFrac: Float? = null,
+): Modifier = this then HudSlotElement(offsetXFrac, offsetYFrac, widthFrac, heightFrac)
+
+/**
+ * Zero-subcomposition custom layout positioning children in normalized `dim = minOf(w, h)` space.
+ * Children without [hudSlot] fill the entire container at `(0, 0)`.
+ */
+@Composable
+private fun HudNormalizedBox(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(
+        content = content,
+        modifier = modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        val dim = minOf(w, h).toFloat()
+
+        val placed = measurables.map { measurable ->
+            val slot = measurable.parentData as? HudSlotParentData
+            val childConstraints = when {
+                slot == null -> constraints
+                slot.widthFrac != null && slot.heightFrac != null -> Constraints.fixed(
+                    width = (dim * slot.widthFrac).roundToInt().coerceAtLeast(0),
+                    height = (dim * slot.heightFrac).roundToInt().coerceAtLeast(0),
+                )
+                else -> constraints.copy(minWidth = 0, minHeight = 0)
+            }
+            slot to measurable.measure(childConstraints)
+        }
+
+        layout(w, h) {
+            placed.forEach { (slot, placeable) ->
+                if (slot == null) {
+                    placeable.placeRelative(0, 0)
+                } else {
+                    val cx = (w / 2f + dim * slot.offsetXFrac).roundToInt()
+                    val cy = (h / 2f + dim * slot.offsetYFrac).roundToInt()
+                    placeable.placeRelative(cx - placeable.width / 2, cy - placeable.height / 2)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Lightweight 9h & 3h horizontal reticle ticks matching `watchface.xml`, drawn without
+ * duplicating the full backdrop `ImageBitmap`.
+ */
+@Composable
+fun SuitLinkSideReticleTicks(
+    isAmbient: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalSuitLinkPalette.current
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .drawBehind {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val half = minOf(size.width, size.height) / 2f
+                val tickColor = if (isAmbient) palette.reticleTick.copy(alpha = 0.24f) else palette.reticleTick
+                val tickOuter = half * (211.5f / 225f)
+                val tickInner = half * (195.4f / 225f)
+                val tickStroke = 1.35.dp.toPx()
+                drawLine(
+                    color = tickColor,
+                    start = Offset(cx - tickOuter, cy),
+                    end = Offset(cx - tickInner, cy),
+                    strokeWidth = tickStroke,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = tickColor,
+                    start = Offset(cx + tickInner, cy),
+                    end = Offset(cx + tickOuter, cy),
+                    strokeWidth = tickStroke,
+                    cap = StrokeCap.Round,
+                )
+            },
+    )
+}
+
 /**
  * Full-screen SuitLink OLED backdrop for the watch app (no bezel side gauges):
  * radial depth glow (`#051018` -> `#030A10` -> `#000000`), radially fading
- * 16px-pitch dot-matrix grid, and 9h/3h reticle ticks — cached into a shared
+ * 16px-pitch dot-matrix grid, and optional 9h/3h reticle ticks — cached into a shared
  * offscreen `ImageBitmap` so every frame blits a single GPU texture.
  */
 @Composable
@@ -577,9 +711,7 @@ fun SuitLinkLocationLayout(
     val contractBorder = if (isAmbient) ambientBorder else palette.podBorder
     val animateMarquee = !isAmbient && isPageActive
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val dim = minOf(maxWidth, maxHeight)
-
+    HudNormalizedBox(modifier = modifier) {
         // Draw all curved pod fills/strokes with cached Paths so marquee frames never re-allocate.
         Box(
             modifier = Modifier
@@ -618,10 +750,11 @@ fun SuitLinkLocationLayout(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = dim * ((116f - 225f) / 450f))
-                    .size(width = dim * (240f / 450f), height = dim * (28f / 450f)),
+                modifier = Modifier.hudSlot(
+                    offsetYFrac = (116f - 225f) / 450f,
+                    widthFrac = 240f / 450f,
+                    heightFrac = 28f / 450f,
+                ),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_complication_location),
@@ -641,9 +774,11 @@ fun SuitLinkLocationLayout(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = dim * ((158f - 225f) / 450f))
-                    .size(width = dim * (292f / 450f), height = dim * (42f / 450f))
+                    .hudSlot(
+                        offsetYFrac = (158f - 225f) / 450f,
+                        widthFrac = 292f / 450f,
+                        heightFrac = 42f / 450f,
+                    )
                     .then(
                         if (animateMarquee) {
                             Modifier
@@ -692,10 +827,12 @@ fun SuitLinkLocationLayout(
                 value = lawValue,
                 accentColor = lawAccentColor,
                 isAmbient = isAmbient,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(x = dim * ((131f - 225f) / 450f), y = dim * ((240f - 225f) / 450f))
-                    .size(width = dim * (146f / 450f), height = dim * (54f / 450f)),
+                modifier = Modifier.hudSlot(
+                    offsetXFrac = (131f - 225f) / 450f,
+                    offsetYFrac = (240f - 225f) / 450f,
+                    widthFrac = 146f / 450f,
+                    heightFrac = 54f / 450f,
+                ),
             )
         }
         if (showCrime) {
@@ -704,10 +841,12 @@ fun SuitLinkLocationLayout(
                 value = crimeValue,
                 accentColor = crimeAccentColor,
                 isAmbient = isAmbient,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(x = dim * ((319f - 225f) / 450f), y = dim * ((240f - 225f) / 450f))
-                    .size(width = dim * (146f / 450f), height = dim * (54f / 450f)),
+                modifier = Modifier.hudSlot(
+                    offsetXFrac = (319f - 225f) / 450f,
+                    offsetYFrac = (240f - 225f) / 450f,
+                    widthFrac = 146f / 450f,
+                    heightFrac = 54f / 450f,
+                ),
             )
         }
 
@@ -716,10 +855,11 @@ fun SuitLinkLocationLayout(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = dim * ((321f - 225f) / 450f))
-                    .size(width = dim * (250f / 450f), height = dim * (54f / 450f)),
+                modifier = Modifier.hudSlot(
+                    offsetYFrac = (321f - 225f) / 450f,
+                    widthFrac = 250f / 450f,
+                    heightFrac = 54f / 450f,
+                ),
             ) {
                 Text(
                     text = contractTitle,
@@ -791,10 +931,50 @@ data class SixPodGridState(
     val pods: List<PodSlotData>,
 )
 
+@Immutable
+private data class PodFrameKey(
+    val slot: HudPodSlot,
+    val borderAccent: Color?,
+)
+
+@Immutable
+private data class PodFramesState(
+    val items: List<PodFrameKey>,
+)
+
+@Composable
+private fun SixPodFramesLayer(
+    frames: PodFramesState,
+    isAmbient: Boolean,
+) {
+    val palette = LocalSuitLinkPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val fill = if (isAmbient) Color.Black else palette.podFill
+                val ambientBorder = Color(0xFF3A4A54)
+                val podStroke = Stroke(width = 1.25.dp.toPx(), join = StrokeJoin.Round)
+                val podDraws = frames.items.map { frame ->
+                    val path = buildSixPodPath(frame.slot, size)
+                    val border = if (isAmbient) ambientBorder else (frame.borderAccent ?: palette.podBorder)
+                    path to border
+                }
+                onDrawBehind {
+                    podDraws.forEach { (path, border) ->
+                        drawPath(path = path, color = fill)
+                        drawPath(path = path, color = border, style = podStroke)
+                    }
+                }
+            },
+    )
+}
+
 /**
  * Spatial 2×3 grid rendering 6 exact curved watch-face annular-sector HUD pods
  * (bottom pair visibly more compact along the lower bezel curve).
- * Uses `drawWithCache` + precomputed vertex lists so `Path`s are built once per size/state.
+ * Separates geometry/border caching from live text values and avoids `BoxWithConstraints`
+ * subcomposition during pager transitions.
  */
 @Composable
 fun SuitLinkSixPodGrid(
@@ -803,30 +983,10 @@ fun SuitLinkSixPodGrid(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalSuitLinkPalette.current
+    val frames = PodFramesState(pods.map { PodFrameKey(it.slot, it.borderAccent) })
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val dim = minOf(maxWidth, maxHeight)
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawWithCache {
-                    val fill = if (isAmbient) Color.Black else palette.podFill
-                    val ambientBorder = Color(0xFF3A4A54)
-                    val podStroke = Stroke(width = 1.25.dp.toPx(), join = StrokeJoin.Round)
-                    val podDraws = pods.map { pod ->
-                        val path = buildSixPodPath(pod.slot, size)
-                        val border = if (isAmbient) ambientBorder else (pod.borderAccent ?: palette.podBorder)
-                        path to border
-                    }
-                    onDrawBehind {
-                        podDraws.forEach { (path, border) ->
-                            drawPath(path = path, color = fill)
-                            drawPath(path = path, color = border, style = podStroke)
-                        }
-                    }
-                },
-        )
+    HudNormalizedBox(modifier = modifier) {
+        SixPodFramesLayer(frames = frames, isAmbient = isAmbient)
 
         pods.forEach { pod ->
             val row = rowSpecFor(pod.slot)
@@ -834,8 +994,6 @@ fun SuitLinkSixPodGrid(
                 HudPodSlot.TOP_RIGHT, HudPodSlot.MID_RIGHT, HudPodSlot.BOT_RIGHT -> 1f
                 else -> -1f
             }
-            val offsetX = dim * (signX * row.centroidDx / 450f)
-            val offsetY = dim * (row.centroidDy / 450f)
 
             val iconColor = if (isAmbient) palette.iconTint.copy(alpha = 0.45f) else palette.iconTint
             val labelColor = if (isAmbient) palette.textSecondary.copy(alpha = 0.42f) else palette.textSecondary
@@ -853,8 +1011,10 @@ fun SuitLinkSixPodGrid(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(x = offsetX, y = offsetY)
+                    .hudSlot(
+                        offsetXFrac = signX * row.centroidDx / 450f,
+                        offsetYFrac = row.centroidDy / 450f,
+                    )
                     .size(width = row.boxWidthDp.dp, height = row.boxHeightDp.dp),
             ) {
                 Column(
@@ -924,9 +1084,7 @@ fun SuitLinkSystemStatusPod(
     val headlineColor = if (isAmbient) palette.textMuted.copy(alpha = 0.55f) else accentColor
     val detailColor = if (isAmbient) palette.textSecondary.copy(alpha = 0.40f) else palette.textSecondary
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val dim = minOf(maxWidth, maxHeight)
-
+    HudNormalizedBox(modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -943,9 +1101,10 @@ fun SuitLinkSystemStatusPod(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(width = dim * (300f / 450f), height = dim * (120f / 450f)),
+            modifier = Modifier.hudSlot(
+                widthFrac = 300f / 450f,
+                heightFrac = 120f / 450f,
+            ),
         ) {
             Text(
                 text = headline,

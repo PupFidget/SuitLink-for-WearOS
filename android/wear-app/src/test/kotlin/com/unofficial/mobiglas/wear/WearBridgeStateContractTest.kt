@@ -30,21 +30,21 @@ class WearBridgeStateContractTest {
         private val sharedTempDir: File = Files.createTempDirectory("wear-bridge-test").toFile().apply {
             deleteOnExit()
         }
-        private val fakeContext: Context = FakeWearContext(sharedTempDir)
+        internal val fakeContext: Context = FakeWearContext(sharedTempDir)
+
+        /**
+         * Workaround for AndroidX DataStore 1.1.x `File.renameTo` failing on Windows JVM
+         * whenever the target `.preferences_pb` file already exists.
+         */
+        internal fun clearWindowsDataStoreFile() {
+            File(sharedTempDir, "datastore/mobiglas_wear_state.preferences_pb").delete()
+        }
     }
 
     @Before
     fun setUp() {
         WearTelemetryRepository.resetForTesting()
         clearWindowsDataStoreFile()
-    }
-
-    /**
-     * Workaround for AndroidX DataStore 1.1.x `File.renameTo` failing on Windows JVM
-     * whenever the target `.preferences_pb` file already exists.
-     */
-    private fun clearWindowsDataStoreFile() {
-        File(sharedTempDir, "datastore/mobiglas_wear_state.preferences_pb").delete()
     }
 
     @Test

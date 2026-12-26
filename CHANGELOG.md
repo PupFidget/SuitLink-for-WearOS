@@ -4,6 +4,32 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.1-alpha] - 2026-12-26
+
+> **Work in Progress:** Alpha prerelease eliminating Wear OS tab-swap lag, adding signed R8 `sideload` APKs, adding a 12 o'clock watch-face app-launch shortcut, and enlarging watch-face curved typography. Not recommended for everyday installation or use yet.
+
+### Added
+- **Watch-Face App-Launch Shortcut (`android/watch-face/`, `android/wear-app/`):** Added an invisible, tightly bounded `180 × 64` WFF `<Launch>` tap target over the 12 o'clock `SUITLINK // STATUS` header (`watchface.xml`, hidden in ambient mode) that opens `MainActivity` without occupying a complication slot, guarded by `WatchFaceSpecContractTest`.
+- **Signed R8 `sideload` Build Type (`android/phone-app/`, `android/wear-app/`, `android/watch-face/`):** Added a `sideload` build type (`initWith(release)` signed with the local debug keystore for in-place upgrades and Wear OS Data Layer certificate parity), plus `WatchBridgeState` serializer R8 ProGuard keep rules in `android/wear-app/proguard-rules.pro`.
+- **Bridge Deduplication Regression Test (`android/wear-app/`):** Added `WearPerformanceContractTest.liveSnapshotTicksDoNotBumpBridgeStateWhenSemanticallyUnchanged` sharing `WearBridgeStateContractTest`'s DataStore test context to avoid Windows JVM delegate collisions.
+
+### Changed
+- **Watch App Tab-Swap Performance (`android/wear-app/`):**
+  - Kept all 4 fixed tabs composed in `HorizontalPager` (`beyondViewportPageCount = 3`, `key = { it }`) to remove drag-start composition freezes and mid-swipe prefetch stalls.
+  - Hoisted a single shared `SuitLinkBackdrop(isAmbient, showReticle = false)` behind `HorizontalPagerScaffold`, replaced per-page backdrops on Pages 0–2 with lightweight `SuitLinkSideReticleTicks`, and removed opaque per-page `.background(Color.Black)` layers on Pages 0–3.
+  - Replaced all 3 nested `BoxWithConstraints` subcompositions (`SuitLinkLocationLayout`, `SuitLinkSixPodGrid`, `SuitLinkSystemStatusPod`) with a zero-subcomposition custom `Layout` (`HudNormalizedBox` + `Modifier.hudSlot`).
+  - Split pod frame `drawWithCache` into `@Immutable` `SixPodFramesLayer` (`PodFrameKey` / `PodFramesState`) so live vital text updates never rebuild pod `Path` objects.
+  - Moved `isLocationActive` `derivedStateOf` inside `LocationPageHost`, deferred `bridgeStateFlow.collectAsState()` inside `OfflineStatusPod` (offline-only), and short-circuited `_bridgeState.update` in `WearTelemetryRepository.onLiveSnapshotReceived` with `bridgeStateSemanticallyEquals`.
+  - Removed unused `material-icons-extended` and `compose-navigation3` dependencies from `android/wear-app/build.gradle.kts`.
+- **Watch-Face Legibility & Proportions (`android/watch-face/`, `android/wear-app/`):**
+  - Enlarged top header to `SUITLINK // STATUS` (`17.5 px`, `Ø416`, matching the 12 o'clock framing brackets).
+  - Enlarged all 4 outer bezel gauge labels (`O₂`, `HYD`, `NTR`, `BAT`) from `16.5 px` (`Ø365`) to `21 px` (`Ø374`).
+  - Enlarged bottom pilot footer (`Slot 4`) from `10.5 px` (`Ø336`, `208°..152°`, `14 × 14` icon at `(218, 366)`) to `15.5 px` (`Ø344`, `218°..142°`, `18 × 18` icon at `(216, 352)`, `BoundingArc` `thickness="92"`).
+  - Updated matching geometry and label assertions in `WatchFaceSpecContractTest`.
+
+### Fixed
+- **Watch-Face Lower-Pod Text Centering (`android/watch-face/`):** Centered Heart Rate pod (Slot 7: text `x="11" width="77"`, `16 px`, icon `x="32"`) and mirrored Environment pod (Slot 8: text `x="8" width="77"`, icon `x="36"`) inside their curved lower-pod interiors (`x = 11..88` midpoint `49.5` at `y = 49` for `pod_lower_left_fill.png`).
+
 ## [0.3.0-alpha] - 2026-12-26
 
 > **Work in Progress:** Alpha prerelease featuring the redesigned full-face-themed watch face, full-stack Wear OS performance optimizations, curved Location tab, and hardened phone-to-watch sync. Not recommended for everyday installation or use yet.

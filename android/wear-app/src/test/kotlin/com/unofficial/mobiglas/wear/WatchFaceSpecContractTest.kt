@@ -141,11 +141,27 @@ class WatchFaceSpecContractTest {
             .filter { it.getAttribute("id") == "show_center_battery" }
         assertTrue("show_center_battery must be removed from watchface.xml", batteryConfigs.isEmpty())
 
-        // Curved top header SUITLINK // PHYSICAL STATUS
+        // Curved top header SUITLINK // STATUS
         assertTrue(
-            "Expected top header 'SUITLINK // PHYSICAL STATUS'",
-            rawText.contains("SUITLINK // PHYSICAL STATUS"),
+            "Expected top header 'SUITLINK // STATUS'",
+            rawText.contains("SUITLINK // STATUS"),
         )
+
+        // Invisible tightly bounded <Launch> tap target over the 12 o'clock header
+        val launches = doc.elements("Launch")
+        assertEquals("Expected exactly one <Launch> shortcut element", 1, launches.size)
+        val launch = launches.single()
+        assertEquals(
+            "com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.MainActivity",
+            launch.getAttribute("target"),
+        )
+        val launchParent = launch.parentNode as Element
+        assertEquals("PartDraw", launchParent.tagName)
+        assertEquals("135", launchParent.getAttribute("x"))
+        assertEquals("0", launchParent.getAttribute("y"))
+        assertEquals("180", launchParent.getAttribute("width"))
+        assertEquals("64", launchParent.getAttribute("height"))
+        assertEquals("Launch tap target must hide in AMBIENT", 0, launchParent.ambientAlpha())
 
         // Native bottom-right BAT outer bezel arc driven by [BATTERY_PERCENT]
         assertTrue(
@@ -249,14 +265,14 @@ class WatchFaceSpecContractTest {
             val circularLabels = slot.elements("TextCircular")
             assertTrue("Slot $id must have <TextCircular> labels", circularLabels.size >= 3)
             circularLabels.forEach { label ->
-                assertEquals("Slot $id TextCircular width must be 365", "365", label.getAttribute("width"))
-                assertEquals("Slot $id TextCircular height must be 365", "365", label.getAttribute("height"))
+                assertEquals("Slot $id TextCircular width must be 374", "374", label.getAttribute("width"))
+                assertEquals("Slot $id TextCircular height must be 374", "374", label.getAttribute("height"))
                 assertEquals("Slot $id TextCircular align must be ${spec.align}", spec.align, label.getAttribute("align"))
                 assertEquals("Slot $id TextCircular direction must be ${spec.direction}", spec.direction, label.getAttribute("direction"))
             }
         }
 
-        // Slot 4: inward bottom curved pilot status footer with centered person icon and 336x336 TextCircular (R=168)
+        // Slot 4: inward bottom curved pilot status footer with centered person icon and 344x344 TextCircular (R=172)
         val slot4 = slotsById.getValue(4)
         val slot4BoundingArc = slot4.elements("BoundingArc").single()
         assertTrue(
@@ -271,8 +287,8 @@ class WatchFaceSpecContractTest {
             assertEquals("[CONFIGURATION.theme_color.0]", img.getAttribute("tintColor"))
         }
         slot4.elements("TextCircular").forEach { tc ->
-            assertEquals("336", tc.getAttribute("width"))
-            assertEquals("336", tc.getAttribute("height"))
+            assertEquals("344", tc.getAttribute("width"))
+            assertEquals("344", tc.getAttribute("height"))
             assertEquals("COUNTER_CLOCKWISE", tc.getAttribute("direction"))
         }
 

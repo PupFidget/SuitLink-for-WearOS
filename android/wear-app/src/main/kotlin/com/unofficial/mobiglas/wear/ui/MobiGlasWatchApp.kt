@@ -36,6 +36,7 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.PagerDefaults
+import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.AnimatedPage
@@ -147,36 +148,40 @@ fun MobiGlasWatchRoot(
             modifier = Modifier.background(Color.Black),
         ) {
             val pagerState = rememberPagerState(pageCount = { 4 })
-            val isLocationActive by remember(pagerState) {
-                derivedStateOf { pagerState.settledPage == 2 && !pagerState.isScrollInProgress }
-            }
 
-            HorizontalPagerScaffold(pagerState = pagerState) {
-                HorizontalPager(
-                    state = pagerState,
-                    flingBehavior = PagerDefaults.snapFlingBehavior(
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Single shared dot-matrix backdrop behind all 4 tabs (no per-page bitmap churn).
+                SuitLinkBackdrop(isAmbient = isAmbient, showReticle = false)
+
+                HorizontalPagerScaffold(pagerState = pagerState) {
+                    HorizontalPager(
                         state = pagerState,
-                        maxFlingPages = 1,
-                        snapPositionalThreshold = PagerScaffoldDefaults.LowSnapPositionalThreshold,
-                        snapAnimationSpec = PagerDefaults.SnapAnimationSpec,
-                    ),
-                    rotaryScrollableBehavior = RotaryScrollableDefaults.snapBehavior(
-                        pagerState = pagerState,
-                        snapSensitivity = RotaryScrollableDefaults.LowSnapSensitivity,
-                    ),
-                ) { page ->
-                    AnimatedPage(pageIndex = page, pagerState = pagerState) {
-                        when (page) {
-                            0 -> PhysicalPageHost(snapshotFlow, bridgeStateFlow, config, isAmbient)
-                            1 -> EnvironmentPageHost(snapshotFlow, bridgeStateFlow, config, isAmbient)
-                            2 -> LocationPageHost(
-                                snapshotFlow = snapshotFlow,
-                                bridgeStateFlow = bridgeStateFlow,
-                                config = config,
-                                isAmbient = isAmbient,
-                                isPageActive = isLocationActive,
-                            )
-                            else -> WatchSettingsPage(config, onUpdateConfig)
+                        beyondViewportPageCount = 3,
+                        key = { it },
+                        flingBehavior = PagerDefaults.snapFlingBehavior(
+                            state = pagerState,
+                            maxFlingPages = 1,
+                            snapPositionalThreshold = PagerScaffoldDefaults.LowSnapPositionalThreshold,
+                            snapAnimationSpec = PagerDefaults.SnapAnimationSpec,
+                        ),
+                        rotaryScrollableBehavior = RotaryScrollableDefaults.snapBehavior(
+                            pagerState = pagerState,
+                            snapSensitivity = RotaryScrollableDefaults.LowSnapSensitivity,
+                        ),
+                    ) { page ->
+                        AnimatedPage(pageIndex = page, pagerState = pagerState) {
+                            when (page) {
+                                0 -> PhysicalPageHost(snapshotFlow, bridgeStateFlow, config, isAmbient)
+                                1 -> EnvironmentPageHost(snapshotFlow, bridgeStateFlow, config, isAmbient)
+                                2 -> LocationPageHost(
+                                    snapshotFlow = snapshotFlow,
+                                    bridgeStateFlow = bridgeStateFlow,
+                                    config = config,
+                                    isAmbient = isAmbient,
+                                    pagerState = pagerState,
+                                )
+                                else -> WatchSettingsPage(config, onUpdateConfig)
+                            }
                         }
                     }
                 }
@@ -193,8 +198,7 @@ private fun PhysicalPageHost(
     isAmbient: Boolean,
 ) {
     val rawSnapshot by snapshotFlow.collectAsState()
-    val bridgeState by bridgeStateFlow.collectAsState()
-    PhysicalStatusPage(rawSnapshot.projectPhysical(), bridgeState, config, isAmbient)
+    PhysicalStatusPage(rawSnapshot.projectPhysical(), bridgeStateFlow, config, isAmbient)
 }
 
 @Composable
@@ -205,8 +209,7 @@ private fun EnvironmentPageHost(
     isAmbient: Boolean,
 ) {
     val rawSnapshot by snapshotFlow.collectAsState()
-    val bridgeState by bridgeStateFlow.collectAsState()
-    SuitEnvironmentPage(rawSnapshot.projectEnvironment(), bridgeState, config, isAmbient)
+    SuitEnvironmentPage(rawSnapshot.projectEnvironment(), bridgeStateFlow, config, isAmbient)
 }
 
 @Composable
@@ -215,13 +218,15 @@ private fun LocationPageHost(
     bridgeStateFlow: StateFlow<WatchBridgeState>,
     config: MobiGlasConfig,
     isAmbient: Boolean,
-    isPageActive: Boolean,
+    pagerState: PagerState,
 ) {
     val rawSnapshot by snapshotFlow.collectAsState()
-    val bridgeState by bridgeStateFlow.collectAsState()
+    val isPageActive by remember(pagerState) {
+        derivedStateOf { pagerState.settledPage == 2 && !pagerState.isScrollInProgress }
+    }
     LocationContractPage(
         snapshot = rawSnapshot.projectLocation(),
-        bridgeState = bridgeState,
+        bridgeStateFlow = bridgeStateFlow,
         config = config,
         isAmbient = isAmbient,
         isPageActive = isPageActive,
@@ -273,7 +278,7 @@ private fun LocomotionState.hudLabel(): String? = when (this) {
 @Composable
 private fun PhysicalStatusPage(
     snapshot: PlayerTelemetrySnapshot,
-    bridgeState: WatchBridgeState,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
     config: MobiGlasConfig,
     isAmbient: Boolean,
 ) {
@@ -293,8 +298,8 @@ private fun PhysicalStatusPage(
     }
 
     ScreenScaffold(timeText = {}) { _ ->
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            SuitLinkBackdrop(isAmbient = isAmbient, showReticle = true)
+        Box(modifier = Modifier.fillMaxSize()) {
+            SuitLinkSideReticleTicks(isAmbient = isAmbient)
 
             SuitLinkCurvedHeader(
                 title = if (isEmergency) "MEDICAL EMERGENCY" else "SUITLINK // PHYSICAL",
@@ -303,7 +308,7 @@ private fun PhysicalStatusPage(
             )
 
             if (!snapshot.isLiveInGame) {
-                OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
+                OfflineStatusPod(bridgeStateFlow, snapshot.connectionState, isAmbient)
             } else {
                 val pods = buildList {
                     if (PlayerStatId.HEALTH in config.visibleStats) {
@@ -391,7 +396,7 @@ private fun PhysicalStatusPage(
 @Composable
 private fun SuitEnvironmentPage(
     snapshot: PlayerTelemetrySnapshot,
-    bridgeState: WatchBridgeState,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
     config: MobiGlasConfig,
     isAmbient: Boolean,
 ) {
@@ -413,8 +418,8 @@ private fun SuitEnvironmentPage(
     }
 
     ScreenScaffold(timeText = {}) { _ ->
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            SuitLinkBackdrop(isAmbient = isAmbient, showReticle = true)
+        Box(modifier = Modifier.fillMaxSize()) {
+            SuitLinkSideReticleTicks(isAmbient = isAmbient)
 
             SuitLinkCurvedHeader(
                 title = "SUITLINK // SUIT & ENV",
@@ -423,7 +428,7 @@ private fun SuitEnvironmentPage(
             )
 
             if (!snapshot.isLiveInGame) {
-                OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
+                OfflineStatusPod(bridgeStateFlow, snapshot.connectionState, isAmbient)
             } else {
                 val pods = buildList {
                     if (PlayerStatId.ATMOSPHERE in config.visibleStats) {
@@ -509,7 +514,7 @@ private fun SuitEnvironmentPage(
 @Composable
 private fun LocationContractPage(
     snapshot: PlayerTelemetrySnapshot,
-    bridgeState: WatchBridgeState,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
     config: MobiGlasConfig,
     isAmbient: Boolean,
     isPageActive: Boolean = true,
@@ -534,8 +539,8 @@ private fun LocationContractPage(
     }
 
     ScreenScaffold(timeText = {}) { _ ->
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            SuitLinkBackdrop(isAmbient = isAmbient, showReticle = true)
+        Box(modifier = Modifier.fillMaxSize()) {
+            SuitLinkSideReticleTicks(isAmbient = isAmbient)
 
             SuitLinkCurvedHeader(
                 title = "SUITLINK // LOCATION",
@@ -544,7 +549,7 @@ private fun LocationContractPage(
             )
 
             if (!snapshot.isLiveInGame) {
-                OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
+                OfflineStatusPod(bridgeStateFlow, snapshot.connectionState, isAmbient)
             } else {
                 SuitLinkLocationLayout(
                     showLocation = PlayerStatId.LOCATION in config.visibleStats,
@@ -589,12 +594,7 @@ private fun WatchSettingsPage(
         uncheckedContentColor = palette.textSecondary,
     )
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        SuitLinkBackdrop(
-            isAmbient = false,
-            showReticle = false,
-        )
-
+    Box(modifier = Modifier.fillMaxSize()) {
         ScreenScaffold(
             scrollState = listState,
             timeText = {},
@@ -764,10 +764,11 @@ internal fun resolveOfflineStatusText(
 
 @Composable
 private fun OfflineStatusPod(
-    bridgeState: WatchBridgeState,
+    bridgeStateFlow: StateFlow<WatchBridgeState>,
     snapshotState: ConnectionState,
     isAmbient: Boolean,
 ) {
+    val bridgeState by bridgeStateFlow.collectAsState()
     val palette = LocalSuitLinkPalette.current
     val (headline, detail) = resolveOfflineStatusText(bridgeState, snapshotState)
     val accent = when (headline) {

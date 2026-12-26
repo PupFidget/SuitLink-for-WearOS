@@ -22,8 +22,8 @@ android {
         applicationId = "com.unofficial.mobiglas.placeholder"
         minSdk = 34 // Wear OS 5+ minimum across all OEM watches
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0-alpha"
+        versionCode = 4
+        versionName = "0.3.1-alpha"
     }
 
     signingConfigs {
@@ -48,6 +48,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        create("sideload") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
@@ -78,12 +83,10 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material.icons)
 
     // Wear Compose Material 3 (1.7.2)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.compose.material3)
-    implementation(libs.androidx.wear.compose.navigation3)
     debugImplementation(libs.androidx.wear.compose.ui.tooling)
 
     // Complications Data Source Providers

@@ -686,12 +686,14 @@ object WearTelemetryRepository {
                 } else {
                     cur.updatedAtUnixMs
                 }
-                cur.copy(
+                val next = cur.copy(
                     phoneReachable = reachable,
                     pcConnectionState = pcState,
                     statusDetail = detail,
                     updatedAtUnixMs = updatedTs,
                 )
+                if (bridgeStateSemanticallyEquals(cur, next)) return@update cur
+                next
             }
         }
     }

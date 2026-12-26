@@ -13,3 +13,7 @@
 -keepclassmembers class com.unofficial.mobiglas.protocol.** {
     *** Companion;
 }
+-keep,includedescriptorclasses class com.unofficial.mobiglas.wear.**$$serializer { *; }
+-keepclassmembers class com.unofficial.mobiglas.wear.** {
+    *** Companion;
+}

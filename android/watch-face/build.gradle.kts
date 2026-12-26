@@ -20,8 +20,8 @@ android {
         applicationId = "com.unofficial.mobiglas.placeholder.watchface"
         minSdk = 34 // Wear OS 5+ (WFF 2+)
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0-alpha"
+        versionCode = 4
+        versionName = "0.3.1-alpha"
     }
 
     signingConfigs {
@@ -41,6 +41,11 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+        create("sideload") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 }
