@@ -2,7 +2,7 @@
 
 > [!CAUTION]
 > **WORK IN PROGRESS — NOT RECOMMENDED FOR USE YET.**
-> This project is unfinished alpha software (`v0.2.0-alpha`). Features are incomplete, APIs and layouts can change, and bugs are expected. **Do not install or rely on this release for everyday use yet.**
+> This project is unfinished alpha software (`v0.3.1-alpha`). Features are incomplete, APIs and layouts can change, and bugs are expected. **Do not install or rely on this release for everyday use yet.**
 
 An unofficial companion app, watch face, and quick-glance widget for Wear OS that shows live player status from Star Citizen 5.0 LIVE.
 
@@ -32,14 +32,14 @@ An unofficial companion app, watch face, and quick-glance widget for Wear OS tha
 - **Android Phone Companion (`android/phone-app/`):** A Material 3 Expressive Android app that connects directly to Star Citizen 5.0 LIVE's External gRPC telemetry stream (`sc.game.telemetry.v1`, port `2942`) over a private LAN or VPN. It stores connection details in Android Keystore (`AES/GCM`), validates hosts against private LAN/VPN ranges, decodes player-only Proto3 frames, coalesces 20 Hz updates down to 1–2 Hz, forwards snapshots to the watch over the Wear OS Data Layer API (Bluetooth LE), and configures Watch App stats, colour themes, units, and haptic alerts.
 - **Shared Telemetry Protocol (`android/shared-protocol/`):** Kotlin serialization models for Star Citizen 5.0 player-only telemetry (`PlayerTelemetrySnapshot`, `GameConnectionConfig`, `MobiGlasConfig`, `ThemePreset`, `AlertConfig`) and zero-sentinel formatting.
 - **Wear OS Watch App (`android/wear-app/`):** A `wear-compose-m3` circular HUD with a 2×3 curved pod grid for **Physical Status** and **Suit & Environment**, a full-width **Location & Contract** page, on-watch settings, rotary crown scrolling, cooldown-gated haptic hazard alerts, and Always-On Display (AOD) support.
-- **Watch Face & Complications (`android/watch-face/` + `android/wear-app/`):** A declarative Watch Face Format (WFF 2+) watch face (**SuitLink HUD**) with 8 editable complication slots (4 solid curved bezel progress arcs and 4 beveled curved HUD pods), center time, date, optional 5-segment watch battery bar, 5 colour themes, and dynamic `<USERNAME> // <STATUS>` footer—editable in the official Wear OS, Pixel Watch, or Galaxy Wearable app. Paired with 8 `SuspendingComplicationDataSourceService` providers (**Health**, **Blood O2**, **Heart Rate**, **Hydration**, **Nutrition (`NTR`)**, **Environment**, **Location/Contract**, and **Player Status**).
+- **Watch Face & Complications (`android/watch-face/` + `android/wear-app/`):** A declarative Watch Face Format (WFF 2+) watch face (**SuitLink HUD**) with 8 editable complication slots (4 solid curved bezel progress arcs and 4 beveled curved HUD pods), center time, date, 12 o'clock header tap shortcut to the watch app, 5 full-face 5-channel colour themes, and dynamic `<USERNAME> // <STATUS>` footer—editable in the official Wear OS, Pixel Watch, or Galaxy Wearable app. Paired with 8 `SuspendingComplicationDataSourceService` providers (**Health**, **Blood O2**, **Heart Rate**, **Hydration**, **Nutrition (`NTR`)**, **Environment**, **Location/Contract**, and **Player Status**).
 - **Wear OS Quick-Glance Widget (`android/wear-app/`):** A Glance Wear (`GlanceWearWidget`) widget with `TileService` coexistence for Wear OS 5 and 6 devices.
 
 ## Player Telemetry Fields Displayed
 
 - **Physical Status:** Health %, Blood Oxygen (`O2 %`), Hydration (`HYD %`), Nutrition (`NTR %`), Heart Rate (`BPM`), Body Temperature (°C/°F), Intoxication level (`SOBER`, `MILD`, `INTOX`, `OVERDOSE`).
 - **Suit & Environment:** Atmosphere (`SAFE` / `HAZARD`), Ambient Radiation (`R/s`), External Temperature (°C/°F), Pressure (`hPa`), Gravity (`G`), Toxicity.
-- **Location & Contract:** Star system, posture, local area, Jurisdiction, Armistice / Open zone status, CrimeStat, aUEC balance, and active tracked contract title and objective.
+- **Location & Contract:** Star system, posture, local area, Jurisdiction, Armistice / Open zone status, CrimeStat, and active tracked contract title and objective.
 
 ## Privacy & Security
 
@@ -49,7 +49,7 @@ An unofficial companion app, watch face, and quick-glance widget for Wear OS tha
 - SuitLink restricts connections to private LAN and VPN addresses (RFC1918, CGNAT/Tailscale `100.64.0.0/10`, link-local, loopback, single-label hostnames, and `.local`/`.lan`/`.home.arpa`/`.ts.net`).
 - Your Game Telemetry Passphrase is encrypted at rest inside **Android Keystore (`AES/GCM`)** on your phone and stays off your watch.
 - Telemetry travels strictly across your private network (PC to phone) and Bluetooth link (phone to watch over Wear OS Data Layer API).
-- Release APKs in `v0.2.0-alpha` are unsigned alpha builds for inspection and testing only.
+- Alpha releases (`v0.3.1-alpha`) include signed R8 `-sideload.apk` builds and unsigned `-release-unsigned.apk` builds for inspection and testing.
 - See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for the full local-only data policy.
 
 ## Licensing
