@@ -27,6 +27,16 @@ An unofficial companion app, watch face, and quick-glance widget for Wear OS tha
 6. Tap **Start Bridge** on your phone.
 7. Open **SuitLink** on your watch or select the **SuitLink HUD** watch face in your Wear OS app to view live player vitals, environment readings, location, and tracked contract progress.
 
+## Contents
+
+- [Screenshots](#screenshots)
+- [Quick Start](#quick-start)
+- [What This Project Includes](#what-this-project-includes)
+- [Headline Sensors & Complications](#headline-sensors--complications)
+- [Documentation Index](#documentation-index)
+- [Privacy & Security](#privacy--security)
+- [Licensing](#licensing)
+
 ## What This Project Includes
 
 - **Android Phone Companion (`android/phone-app/`):** A Material 3 Expressive Android app that connects directly to Star Citizen 5.0 LIVE's External gRPC telemetry stream (`sc.game.telemetry.v1`, port `2942`) over a private LAN or VPN. It stores connection details in Android Keystore (`AES/GCM`), validates hosts against private LAN/VPN ranges, decodes player-only Proto3 frames, coalesces 20 Hz updates down to 1–2 Hz, forwards snapshots to the watch over the Wear OS Data Layer API (Bluetooth LE), and configures Watch App stats, colour themes, units, and haptic alerts.

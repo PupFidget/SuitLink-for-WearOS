@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - **11 Additional Watch-Face Complication Providers (`android/wear-app/`):** Expanded SuitLink from 8 to 19 customizable `SuspendingComplicationDataSourceService` providers (`Body Temp`, `External Temp`, `Radiation`, `Pressure`, `Gravity`, `Intoxication`, `CrimeStat`, `Jurisdiction`, `aUEC Balance`, `Posture`, and `Tracked Contract`) with 11 original `14dp × 14dp` monochrome vector icons, per-provider dirty-checked refresh throttling in `ComplicationRefreshCoordinator`, and expanded `WearPerformanceContractTest` coverage.
-- **Sensors & Complications Documentation & README Index (`docs/sensors-and-complications.md`, `README.md`):** Added `docs/sensors-and-complications.md` listing every Wear OS app data point, widget field, and all 19 watch-face complications, plus **Headline Sensors & Complications** and **Documentation Index** sections in `README.md`.
+- **Sensors & Complications Documentation & README Index (`docs/sensors-and-complications.md`, `README.md`):** Added `docs/sensors-and-complications.md` listing every Wear OS app data point, widget field, and all 19 watch-face complications, plus **Contents**, **Headline Sensors & Complications**, and **Documentation Index** sections in `README.md`.
 
 ## [0.3.1-alpha] - 2026-12-26
 
