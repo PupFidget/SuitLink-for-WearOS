@@ -11,4 +11,15 @@
     <string name="comp_environment">SuitLink Environment</string>
     <string name="comp_location">SuitLink Location / Contract</string>
     <string name="comp_player_status">SuitLink Pilot Status</string>
+    <string name="comp_body_temp">SuitLink Body Temp</string>
+    <string name="comp_ext_temp">SuitLink External Temp</string>
+    <string name="comp_radiation">SuitLink Radiation</string>
+    <string name="comp_pressure">SuitLink Pressure</string>
+    <string name="comp_gravity">SuitLink Gravity</string>
+    <string name="comp_intoxication">SuitLink Intoxication</string>
+    <string name="comp_crimestat">SuitLink CrimeStat</string>
+    <string name="comp_jurisdiction">SuitLink Jurisdiction</string>
+    <string name="comp_uec">SuitLink aUEC Balance</string>
+    <string name="comp_posture">SuitLink Posture</string>
+    <string name="comp_contract">SuitLink Contract</string>
 </resources>

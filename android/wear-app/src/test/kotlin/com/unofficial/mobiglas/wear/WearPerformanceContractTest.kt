@@ -3,16 +3,31 @@ package com.unofficial.mobiglas.wear
 import com.unofficial.mobiglas.protocol.BridgeStatus
 import com.unofficial.mobiglas.protocol.ConnectionState
 import com.unofficial.mobiglas.protocol.DataLayerPaths
+import com.unofficial.mobiglas.protocol.IntoxicationLevel
+import com.unofficial.mobiglas.protocol.LocomotionState
 import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
+import com.unofficial.mobiglas.protocol.TrackedContractSnapshot
 import com.unofficial.mobiglas.wear.complications.BloodOxygenComplicationService
+import com.unofficial.mobiglas.wear.complications.BodyTempComplicationService
 import com.unofficial.mobiglas.wear.complications.ComplicationRefreshCoordinator
+import com.unofficial.mobiglas.wear.complications.CrimeStatComplicationService
 import com.unofficial.mobiglas.wear.complications.EnvironmentComplicationService
+import com.unofficial.mobiglas.wear.complications.ExternalTempComplicationService
+import com.unofficial.mobiglas.wear.complications.GravityComplicationService
 import com.unofficial.mobiglas.wear.complications.HealthComplicationService
 import com.unofficial.mobiglas.wear.complications.HeartRateComplicationService
 import com.unofficial.mobiglas.wear.complications.HydrationComplicationService
+import com.unofficial.mobiglas.wear.complications.IntoxicationComplicationService
+import com.unofficial.mobiglas.wear.complications.JurisdictionComplicationService
 import com.unofficial.mobiglas.wear.complications.LocationContractComplicationService
+import com.unofficial.mobiglas.wear.complications.LocomotionComplicationService
 import com.unofficial.mobiglas.wear.complications.NutritionComplicationService
 import com.unofficial.mobiglas.wear.complications.PlayerStatusComplicationService
+import com.unofficial.mobiglas.wear.complications.PressureComplicationService
+import com.unofficial.mobiglas.wear.complications.RadiationComplicationService
+import com.unofficial.mobiglas.wear.complications.TrackedContractComplicationService
+import com.unofficial.mobiglas.wear.complications.UecBalanceComplicationService
+import com.unofficial.mobiglas.wear.complications.formatCompactUec
 import com.unofficial.mobiglas.wear.data.WearTelemetryRepository
 import com.unofficial.mobiglas.wear.widget.WidgetRefreshCoordinator
 import kotlinx.coroutines.runBlocking
@@ -21,6 +36,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Regression tests for watch-side throttling so 2 Hz telemetry never wakes
@@ -35,20 +53,36 @@ class WearPerformanceContractTest {
         thirstPct = 70f,
         hungerPct = 80f,
         heartRateBpm = 68,
+        bodyTempC = 37.0f,
         externalTempC = 20f,
+        ambientRadiationRate = 0.02f,
+        pressureHpa = 1013,
+        gravityG = 1.0f,
+        intoxicationLevel = IntoxicationLevel.SOBER,
+        crimeStat = 0,
+        jurisdiction = "ArcCorp",
+        armisticeZone = true,
+        uecBalance = 820_817L,
+        locomotion = LocomotionState.ON_FOOT,
         breathableAtmosphere = true,
         locationSystem = "Stanton",
         locationLocal = "Area18",
         playerName = "TestPilot",
+        trackedContract = TrackedContractSnapshot(
+            title = "Priority Cargo",
+            objectiveText = "Deliver to Baijini Point",
+            objectivesCompleted = 1,
+            objectivesTotal = 2,
+        ),
     )
 
     @Test
     fun complicationDirtySetOnlyWakesChangedProvidersAndRespectsCooldowns() {
         val base = baselineLive()
 
-        // First frame marks all 8 providers dirty
+        // First frame marks all 19 providers dirty
         val initial = ComplicationRefreshCoordinator.dirtyProvidersFor(null, base, nowMs = 1_000L, lastPushMs = 0L)
-        assertEquals(8, initial.size)
+        assertEquals(19, initial.size)
 
         // Changing thirstPct by 5% after routine cooldown wakes ONLY HydrationComplicationService
         val thirstDrop = base.copy(thirstPct = 65f)
@@ -82,21 +116,144 @@ class WearPerformanceContractTest {
             ComplicationRefreshCoordinator.dirtyProvidersFor(base, hazard, nowMs = 3_000L, lastPushMs = 1_000L),
         )
 
-        // Connection state transition wakes all 8 providers after 2s critical cooldown
+        // Critical radiation flip wakes Environment + Radiation at 2s cooldown
+        val radHazard = base.copy(ambientRadiationRate = 0.85f)
+        assertEquals(
+            setOf(EnvironmentComplicationService::class.java, RadiationComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, radHazard, nowMs = 3_000L, lastPushMs = 1_000L),
+        )
+
+        // Connection state transition wakes all 19 providers after 2s critical cooldown
         val disconnected = base.copy(connectionState = ConnectionState.DISCONNECTED)
         assertEquals(
-            setOf(
-                HealthComplicationService::class.java,
-                BloodOxygenComplicationService::class.java,
-                HeartRateComplicationService::class.java,
-                HydrationComplicationService::class.java,
-                NutritionComplicationService::class.java,
-                EnvironmentComplicationService::class.java,
-                LocationContractComplicationService::class.java,
-                PlayerStatusComplicationService::class.java,
-            ),
+            initial,
             ComplicationRefreshCoordinator.dirtyProvidersFor(base, disconnected, nowMs = 3_000L, lastPushMs = 1_000L),
         )
+    }
+
+    @Test
+    fun newPilotStatComplicationsTriggerDirtyChecksIndividuallyAndFormatCompactUec() {
+        val base = baselineLive()
+        val t = 30_000L
+
+        assertTrue(ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(bodyTempC = 37.2f), t, 1_000L).isEmpty())
+        assertEquals(
+            setOf(BodyTempComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(bodyTempC = 37.5f), t, 1_000L),
+        )
+        assertEquals(
+            setOf(ExternalTempComplicationService::class.java, EnvironmentComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(externalTempC = 22.0f), t, 1_000L),
+        )
+        assertTrue(ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(ambientRadiationRate = 0.04f), t, 1_000L).isEmpty())
+        assertEquals(
+            setOf(RadiationComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(ambientRadiationRate = 0.10f), t, 1_000L),
+        )
+        assertTrue(ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(pressureHpa = 1018), t, 1_000L).isEmpty())
+        assertEquals(
+            setOf(PressureComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(pressureHpa = 1025), t, 1_000L),
+        )
+        assertTrue(ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(gravityG = 1.02f), t, 1_000L).isEmpty())
+        assertEquals(
+            setOf(GravityComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(gravityG = 0.35f), t, 1_000L),
+        )
+        assertEquals(
+            setOf(IntoxicationComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(intoxicationLevel = IntoxicationLevel.MILD), t, 1_000L),
+        )
+        assertEquals(
+            setOf(CrimeStatComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(crimeStat = 2), t, 1_000L),
+        )
+        assertEquals(
+            setOf(JurisdictionComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(armisticeZone = false), t, 1_000L),
+        )
+        assertEquals(
+            setOf(UecBalanceComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(uecBalance = 900_000L), t, 1_000L),
+        )
+        assertEquals(
+            setOf(LocomotionComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(base, base.copy(locomotion = LocomotionState.EVA), t, 1_000L),
+        )
+        assertEquals(
+            setOf(TrackedContractComplicationService::class.java),
+            ComplicationRefreshCoordinator.dirtyProvidersFor(
+                base,
+                base.copy(trackedContract = base.trackedContract!!.copy(objectivesCompleted = 2)),
+                t,
+                1_000L,
+            ),
+        )
+
+        assertEquals(PlayerTelemetrySnapshot.NO_DATA, formatCompactUec(null, true))
+        assertEquals(PlayerTelemetrySnapshot.NO_DATA, formatCompactUec(0L, true))
+        assertEquals(PlayerTelemetrySnapshot.NO_DATA, formatCompactUec(820_817L, false))
+        assertEquals("950", formatCompactUec(950L, true))
+        assertEquals("12.4K", formatCompactUec(12_400L, true))
+        assertEquals("820.8K", formatCompactUec(820_817L, true))
+        assertEquals("2M", formatCompactUec(2_000_000L, true))
+        assertEquals("1.25B", formatCompactUec(1_250_000_000L, true))
+    }
+
+    @Test
+    fun allNineteenComplicationServicesDeclareValidManifestMetadataAndMonochromeIcons() {
+        var dir: File? = File(".").canonicalFile
+        while (dir != null && !File(dir, "android/wear-app/src/main/AndroidManifest.xml").exists()) {
+            dir = dir.parentFile
+        }
+        val resDir = File(requireNotNull(dir), "android/wear-app/src/main/res")
+        val manifestFile = File(dir, "android/wear-app/src/main/AndroidManifest.xml")
+        val stringsFile = File(resDir, "values/strings.xml")
+
+        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = false }
+        val manifestDoc = factory.newDocumentBuilder().parse(manifestFile).apply { documentElement.normalize() }
+        val stringsDoc = factory.newDocumentBuilder().parse(stringsFile).apply { documentElement.normalize() }
+
+        val strings = (0 until stringsDoc.getElementsByTagName("string").length)
+            .map { stringsDoc.getElementsByTagName("string").item(it) as Element }
+            .associate { it.getAttribute("name") to it.textContent.trim() }
+
+        val services = (0 until manifestDoc.getElementsByTagName("service").length)
+            .map { manifestDoc.getElementsByTagName("service").item(it) as Element }
+            .filter { it.getAttribute("android:permission") == "com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER" }
+
+        assertEquals("Expected 19 complication services in AndroidManifest.xml", 19, services.size)
+
+        val validTypes = setOf("SHORT_TEXT", "LONG_TEXT", "RANGED_VALUE", "GOAL_PROGRESS")
+        services.forEach { svc ->
+            val name = svc.getAttribute("android:name")
+            assertEquals("$name must be exported", "true", svc.getAttribute("android:exported"))
+
+            val labelRef = svc.getAttribute("android:label").removePrefix("@string/")
+            assertTrue("$name label '$labelRef' missing in strings.xml", !strings[labelRef].isNullOrBlank())
+
+            val iconName = svc.getAttribute("android:icon").removePrefix("@drawable/")
+            val iconFile = File(resDir, "drawable/$iconName.xml")
+            assertTrue("$name icon missing: ${iconFile.path}", iconFile.exists())
+            val iconXml = iconFile.readText()
+            val widthMatch = Regex("""android:width="(\d+dp)"""").find(iconXml)?.groupValues?.get(1)
+            val heightMatch = Regex("""android:height="(\d+dp)"""").find(iconXml)?.groupValues?.get(1)
+            assertTrue("$iconName must be a square 8dp/14dp/24dp vector (got ${widthMatch}x${heightMatch})", widthMatch in setOf("8dp", "14dp", "24dp") && widthMatch == heightMatch)
+            assertTrue("$iconName must use #FFFFFF monochrome tint", iconXml.contains("#FFFFFF"))
+
+            val meta = (0 until svc.getElementsByTagName("meta-data").length)
+                .map { svc.getElementsByTagName("meta-data").item(it) as Element }
+                .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
+
+            assertEquals("$name UPDATE_PERIOD_SECONDS must be 0", "0", meta["android.support.wearable.complications.UPDATE_PERIOD_SECONDS"])
+            val types = meta["android.support.wearable.complications.SUPPORTED_TYPES"]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+            assertTrue("$name must declare at least one supported complication type", types.isNotEmpty())
+            assertTrue("$name has invalid complication types: $types", types.all { it in validTypes })
+        }
     }
 
     @Test

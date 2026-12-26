@@ -16,6 +16,7 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import com.unofficial.mobiglas.protocol.LocomotionState
 import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
 import com.unofficial.mobiglas.wear.MainActivity
 import com.unofficial.mobiglas.wear.R
@@ -47,6 +48,17 @@ object ComplicationRefreshCoordinator {
         EnvironmentComplicationService::class.java,
         LocationContractComplicationService::class.java,
         PlayerStatusComplicationService::class.java,
+        BodyTempComplicationService::class.java,
+        ExternalTempComplicationService::class.java,
+        RadiationComplicationService::class.java,
+        PressureComplicationService::class.java,
+        GravityComplicationService::class.java,
+        IntoxicationComplicationService::class.java,
+        CrimeStatComplicationService::class.java,
+        JurisdictionComplicationService::class.java,
+        UecBalanceComplicationService::class.java,
+        LocomotionComplicationService::class.java,
+        TrackedContractComplicationService::class.java,
     )
 
     @Synchronized
@@ -121,6 +133,41 @@ object ComplicationRefreshCoordinator {
             }
             if (prev.playerName != next.playerName || prev.connectionState != next.connectionState) {
                 add(PlayerStatusComplicationService::class.java)
+            }
+            if (floatDelta(prev.bodyTempC, next.bodyTempC) >= 0.3f) {
+                add(BodyTempComplicationService::class.java)
+            }
+            if (floatDelta(prev.externalTempC, next.externalTempC) >= 0.5f) {
+                add(ExternalTempComplicationService::class.java)
+            }
+            if (prev.isHighRadiation != next.isHighRadiation ||
+                floatDelta(prev.ambientRadiationRate, next.ambientRadiationRate) >= 0.05f
+            ) {
+                add(RadiationComplicationService::class.java)
+            }
+            if (intDelta(prev.pressureHpa, next.pressureHpa) >= 10) {
+                add(PressureComplicationService::class.java)
+            }
+            if (floatDelta(prev.gravityG, next.gravityG) >= 0.05f) {
+                add(GravityComplicationService::class.java)
+            }
+            if (prev.intoxicationLevel != next.intoxicationLevel) {
+                add(IntoxicationComplicationService::class.java)
+            }
+            if (prev.crimeStat != next.crimeStat) {
+                add(CrimeStatComplicationService::class.java)
+            }
+            if (prev.jurisdiction != next.jurisdiction || prev.armisticeZone != next.armisticeZone) {
+                add(JurisdictionComplicationService::class.java)
+            }
+            if (prev.uecBalance != next.uecBalance) {
+                add(UecBalanceComplicationService::class.java)
+            }
+            if (prev.locomotion != next.locomotion) {
+                add(LocomotionComplicationService::class.java)
+            }
+            if (prev.trackedContract != next.trackedContract) {
+                add(TrackedContractComplicationService::class.java)
             }
         }
     }
@@ -366,6 +413,68 @@ class LocationContractComplicationService : SuspendingComplicationDataSourceServ
     }
 }
 
+internal fun formatCompactUec(uecBalance: Long?, isLiveInGame: Boolean): String {
+    if (!isLiveInGame || uecBalance == null || uecBalance <= 0L) return PlayerTelemetrySnapshot.NO_DATA
+    return when {
+        uecBalance < 1_000L -> "$uecBalance"
+        uecBalance < 1_000_000L -> String.format(Locale.US, "%.1fK", uecBalance / 1_000.0).replace(".0K", "K")
+        uecBalance < 1_000_000_000L -> String.format(Locale.US, "%.1fM", uecBalance / 1_000_000.0).replace(".0M", "M")
+        else -> String.format(Locale.US, "%.2fB", uecBalance / 1_000_000_000.0).replace(".00B", "B")
+    }
+}
+
+private fun buildRangedOrShortComplication(
+    context: Context,
+    requestCode: Int,
+    type: ComplicationType,
+    shortTitle: String,
+    longDesc: String,
+    drawableRes: Int,
+    value: Float?,
+    min: Float,
+    max: Float,
+    label: String,
+    live: Boolean,
+    supportGoalProgress: Boolean = false,
+): ComplicationData? {
+    val tap = launchHudPendingIntent(context, requestCode)
+    val icon = monoIcon(context, drawableRes)
+    val safeValue = if (live && value != null) value.coerceIn(min, max) else min
+    return when (type) {
+        ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
+            value = safeValue,
+            min = min,
+            max = max,
+            contentDescription = plain("$longDesc $label"),
+        ).setText(plain(label))
+            .setTitle(plain(shortTitle))
+            .setMonochromaticImage(icon)
+            .setTapAction(tap)
+            .build()
+        ComplicationType.GOAL_PROGRESS -> if (supportGoalProgress) {
+            GoalProgressComplicationData.Builder(
+                value = safeValue.coerceAtLeast(0f),
+                targetValue = max.coerceAtLeast(1f),
+                contentDescription = plain("$longDesc $label"),
+            ).setText(plain(label))
+                .setTitle(plain(shortTitle))
+                .setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+        } else {
+            null
+        }
+        ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
+            text = plain(label),
+            contentDescription = plain("$longDesc $label"),
+        ).setTitle(plain(shortTitle))
+            .setMonochromaticImage(icon)
+            .setTapAction(tap)
+            .build()
+        else -> null
+    }
+}
+
 class PlayerStatusComplicationService : SuspendingComplicationDataSourceService() {
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
         buildData(type, "SUITLINK // ACTIVE")
@@ -395,6 +504,310 @@ class PlayerStatusComplicationService : SuspendingComplicationDataSourceService(
                 text = plain(text),
                 contentDescription = plain("SuitLink Pilot Status $text"),
             ).setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+            else -> null
+        }
+    }
+}
+
+class BodyTempComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildRangedOrShortComplication(
+            this, 109, type, "BODY", "SuitLink Body Temp",
+            R.drawable.ic_complication_body_temp, 37f, 30f, 45f, "37.0°C", true,
+        )
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        val cfg = WearTelemetryRepository.readConfig(applicationContext)
+        return buildRangedOrShortComplication(
+            this, 109, request.complicationType, "BODY", "SuitLink Body Temp",
+            R.drawable.ic_complication_body_temp,
+            snap.bodyTempC, 30f, 45f,
+            snap.formattedTemp(snap.bodyTempC, cfg.useFahrenheit),
+            snap.isLiveInGame,
+        )
+    }
+}
+
+class ExternalTempComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildRangedOrShortComplication(
+            this, 110, type, "EXT", "SuitLink External Temp",
+            R.drawable.ic_complication_ext_temp, 20f, -100f, 150f, "20.0°C", true,
+        )
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        val cfg = WearTelemetryRepository.readConfig(applicationContext)
+        return buildRangedOrShortComplication(
+            this, 110, request.complicationType, "EXT", "SuitLink External Temp",
+            R.drawable.ic_complication_ext_temp,
+            snap.externalTempC, -100f, 150f,
+            snap.formattedTemp(snap.externalTempC, cfg.useFahrenheit),
+            snap.isLiveInGame,
+        )
+    }
+}
+
+class RadiationComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildRangedOrShortComplication(
+            this, 111, type, "RAD", "SuitLink Radiation",
+            R.drawable.ic_complication_radiation, 0.02f, 0f, 2f, "0.02 R/s", true,
+        )
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        return buildRangedOrShortComplication(
+            this, 111, request.complicationType, "RAD", "SuitLink Radiation",
+            R.drawable.ic_complication_radiation,
+            snap.ambientRadiationRate, 0f, 2f,
+            snap.formattedRadiation(),
+            snap.isLiveInGame,
+        )
+    }
+}
+
+class PressureComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildRangedOrShortComplication(
+            this, 112, type, "PRES", "SuitLink Pressure",
+            R.drawable.ic_complication_pressure, 1013f, 0f, 2000f, "1013 hPa", true,
+        )
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        return buildRangedOrShortComplication(
+            this, 112, request.complicationType, "PRES", "SuitLink Pressure",
+            R.drawable.ic_complication_pressure,
+            snap.pressureHpa?.toFloat(), 0f, 2000f,
+            snap.formattedPressure(),
+            snap.isLiveInGame,
+        )
+    }
+}
+
+class GravityComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildRangedOrShortComplication(
+            this, 113, type, "GRAV", "SuitLink Gravity",
+            R.drawable.ic_complication_gravity, 1.0f, 0f, 3f, "1.00 G", true,
+        )
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        return buildRangedOrShortComplication(
+            this, 113, request.complicationType, "GRAV", "SuitLink Gravity",
+            R.drawable.ic_complication_gravity,
+            snap.gravityG, 0f, 3f,
+            snap.formattedGravity(),
+            snap.isLiveInGame,
+        )
+    }
+}
+
+class IntoxicationComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildRangedOrShortComplication(
+            this, 114, type, "TOX", "SuitLink Intoxication",
+            R.drawable.ic_complication_intoxication, 0f, 0f, 3f, "SOBER", true,
+        )
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        val label = if (snap.isLiveInGame) snap.intoxicationLevel?.label ?: PlayerTelemetrySnapshot.NO_DATA else PlayerTelemetrySnapshot.NO_DATA
+        return buildRangedOrShortComplication(
+            this, 114, request.complicationType, "TOX", "SuitLink Intoxication",
+            R.drawable.ic_complication_intoxication,
+            snap.intoxicationLevel?.code?.toFloat(), 0f, 3f,
+            label,
+            snap.isLiveInGame,
+        )
+    }
+}
+
+class CrimeStatComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildRangedOrShortComplication(
+            this, 115, type, "CS", "SuitLink CrimeStat",
+            R.drawable.ic_complication_crimestat, 0f, 0f, 5f, "CLEAN", true,
+            supportGoalProgress = true,
+        )
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        return buildRangedOrShortComplication(
+            this, 115, request.complicationType, "CS", "SuitLink CrimeStat",
+            R.drawable.ic_complication_crimestat,
+            snap.crimeStat?.toFloat(), 0f, 5f,
+            snap.formattedCrimeStat(),
+            snap.isLiveInGame,
+            supportGoalProgress = true,
+        )
+    }
+}
+
+class JurisdictionComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildData(type, "ARMISTICE", "ArcCorp • ARMISTICE")
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        if (!snap.isLiveInGame) return buildData(request.complicationType, PlayerTelemetrySnapshot.NO_DATA, PlayerTelemetrySnapshot.NO_DATA)
+        val zone = when (snap.armisticeZone) {
+            true -> "ARMISTICE"
+            false -> "OPEN"
+            null -> null
+        }
+        val jurisdiction = snap.jurisdiction?.trim()?.takeIf { it.isNotEmpty() }
+        val shortText = zone ?: jurisdiction ?: PlayerTelemetrySnapshot.NO_DATA
+        val longText = listOfNotNull(jurisdiction, zone).joinToString(" • ").ifEmpty { PlayerTelemetrySnapshot.NO_DATA }
+        return buildData(request.complicationType, shortText, longText)
+    }
+
+    private fun buildData(type: ComplicationType, shortText: String, longText: String): ComplicationData? {
+        val tap = launchHudPendingIntent(this, 116)
+        val icon = monoIcon(this, R.drawable.ic_complication_jurisdiction)
+        return when (type) {
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
+                text = plain(shortText),
+                contentDescription = plain("SuitLink Jurisdiction $shortText"),
+            ).setTitle(plain("LAW"))
+                .setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+            ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
+                text = plain(longText),
+                contentDescription = plain("SuitLink Jurisdiction $longText"),
+            ).setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+            else -> null
+        }
+    }
+}
+
+class UecBalanceComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildData(type, "820.8K", "820,817 aUEC")
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        return buildData(
+            request.complicationType,
+            formatCompactUec(snap.uecBalance, snap.isLiveInGame),
+            snap.formattedUec(),
+        )
+    }
+
+    private fun buildData(type: ComplicationType, shortText: String, longText: String): ComplicationData? {
+        val tap = launchHudPendingIntent(this, 117)
+        val icon = monoIcon(this, R.drawable.ic_complication_uec)
+        return when (type) {
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
+                text = plain(shortText),
+                contentDescription = plain("SuitLink aUEC Balance $longText"),
+            ).setTitle(plain("aUEC"))
+                .setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+            ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
+                text = plain(longText),
+                contentDescription = plain("SuitLink aUEC Balance $longText"),
+            ).setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+            else -> null
+        }
+    }
+}
+
+class LocomotionComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? = buildData(type, "ON FOOT")
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        val text = if (!snap.isLiveInGame) {
+            PlayerTelemetrySnapshot.NO_DATA
+        } else {
+            when (snap.locomotion) {
+                LocomotionState.ON_FOOT -> "ON FOOT"
+                LocomotionState.EVA -> "EVA"
+                LocomotionState.SEATED -> "SEATED"
+                LocomotionState.UNKNOWN -> PlayerTelemetrySnapshot.NO_DATA
+            }
+        }
+        return buildData(request.complicationType, text)
+    }
+
+    private fun buildData(type: ComplicationType, text: String): ComplicationData? {
+        if (type != ComplicationType.SHORT_TEXT) return null
+        return ShortTextComplicationData.Builder(
+            text = plain(text),
+            contentDescription = plain("SuitLink Posture $text"),
+        ).setTitle(plain("MODE"))
+            .setMonochromaticImage(monoIcon(this, R.drawable.ic_complication_posture))
+            .setTapAction(launchHudPendingIntent(this, 118))
+            .build()
+    }
+}
+
+class TrackedContractComplicationService : SuspendingComplicationDataSourceService() {
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildData(type, "1/2", "Priority Cargo • 1/2", 1f, 2f)
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val snap = WearTelemetryRepository.readLatestSnapshot(applicationContext)
+        val contract = snap.trackedContract?.takeIf { snap.isLiveInGame }
+            ?: return buildData(request.complicationType, PlayerTelemetrySnapshot.NO_DATA, PlayerTelemetrySnapshot.NO_DATA, 0f, 1f)
+        val shortText = if (contract.objectivesTotal > 0) {
+            "${contract.objectivesCompleted}/${contract.objectivesTotal}"
+        } else {
+            contract.title.trim().take(10).ifEmpty { PlayerTelemetrySnapshot.NO_DATA }
+        }
+        val objective = contract.objectiveText?.takeIf { it.isNotBlank() }
+        val longText = when {
+            contract.objectivesTotal > 0 -> "${contract.title} • ${contract.objectivesCompleted}/${contract.objectivesTotal}"
+            objective != null -> objective
+            else -> contract.title
+        }
+        val target = contract.objectivesTotal.coerceAtLeast(1).toFloat()
+        val value = contract.objectivesCompleted.toFloat().coerceIn(0f, target)
+        return buildData(request.complicationType, shortText, longText, value, target)
+    }
+
+    private fun buildData(
+        type: ComplicationType,
+        shortText: String,
+        longText: String,
+        value: Float,
+        target: Float,
+    ): ComplicationData? {
+        val tap = launchHudPendingIntent(this, 119)
+        val icon = monoIcon(this, R.drawable.ic_complication_contract)
+        return when (type) {
+            ComplicationType.GOAL_PROGRESS -> GoalProgressComplicationData.Builder(
+                value = value,
+                targetValue = target,
+                contentDescription = plain("SuitLink Contract $longText"),
+            ).setText(plain(shortText))
+                .setTitle(plain("OBJ"))
+                .setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+            ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
+                text = plain(longText),
+                contentDescription = plain("SuitLink Contract $longText"),
+            ).setMonochromaticImage(icon)
+                .setTapAction(tap)
+                .build()
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
+                text = plain(shortText),
+                contentDescription = plain("SuitLink Contract $longText"),
+            ).setTitle(plain("OBJ"))
+                .setMonochromaticImage(icon)
                 .setTapAction(tap)
                 .build()
             else -> null

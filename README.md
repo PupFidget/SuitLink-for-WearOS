@@ -32,14 +32,25 @@ An unofficial companion app, watch face, and quick-glance widget for Wear OS tha
 - **Android Phone Companion (`android/phone-app/`):** A Material 3 Expressive Android app that connects directly to Star Citizen 5.0 LIVE's External gRPC telemetry stream (`sc.game.telemetry.v1`, port `2942`) over a private LAN or VPN. It stores connection details in Android Keystore (`AES/GCM`), validates hosts against private LAN/VPN ranges, decodes player-only Proto3 frames, coalesces 20 Hz updates down to 1–2 Hz, forwards snapshots to the watch over the Wear OS Data Layer API (Bluetooth LE), and configures Watch App stats, colour themes, units, and haptic alerts.
 - **Shared Telemetry Protocol (`android/shared-protocol/`):** Kotlin serialization models for Star Citizen 5.0 player-only telemetry (`PlayerTelemetrySnapshot`, `GameConnectionConfig`, `MobiGlasConfig`, `ThemePreset`, `AlertConfig`) and zero-sentinel formatting.
 - **Wear OS Watch App (`android/wear-app/`):** A `wear-compose-m3` circular HUD with a 2×3 curved pod grid for **Physical Status** and **Suit & Environment**, a full-width **Location & Contract** page, on-watch settings, rotary crown scrolling, cooldown-gated haptic hazard alerts, and Always-On Display (AOD) support.
-- **Watch Face & Complications (`android/watch-face/` + `android/wear-app/`):** A declarative Watch Face Format (WFF 2+) watch face (**SuitLink HUD**) with 8 editable complication slots (4 solid curved bezel progress arcs and 4 beveled curved HUD pods), center time, date, 12 o'clock header tap shortcut to the watch app, 5 full-face 5-channel colour themes, and dynamic `<USERNAME> // <STATUS>` footer—editable in the official Wear OS, Pixel Watch, or Galaxy Wearable app. Paired with 8 `SuspendingComplicationDataSourceService` providers (**Health**, **Blood O2**, **Heart Rate**, **Hydration**, **Nutrition (`NTR`)**, **Environment**, **Location/Contract**, and **Player Status**).
+- **Watch Face & Complications (`android/watch-face/` + `android/wear-app/`):** A declarative Watch Face Format (WFF 2+) watch face (**SuitLink HUD**) with 8 editable complication slots (4 solid curved bezel progress arcs and 4 beveled curved HUD pods), center time, date, 12 o'clock header tap shortcut to the watch app, 5 full-face 5-channel colour themes, and dynamic `<USERNAME> // <STATUS>` footer—editable in the official Wear OS, Pixel Watch, or Galaxy Wearable app. Paired with 19 `SuspendingComplicationDataSourceService` providers covering every live player telemetry field.
 - **Wear OS Quick-Glance Widget (`android/wear-app/`):** A Glance Wear (`GlanceWearWidget`) widget with `TileService` coexistence for Wear OS 5 and 6 devices.
 
-## Player Telemetry Fields Displayed
+## Headline Sensors & Complications
 
-- **Physical Status:** Health %, Blood Oxygen (`O2 %`), Hydration (`HYD %`), Nutrition (`NTR %`), Heart Rate (`BPM`), Body Temperature (°C/°F), Intoxication level (`SOBER`, `MILD`, `INTOX`, `OVERDOSE`).
-- **Suit & Environment:** Atmosphere (`SAFE` / `HAZARD`), Ambient Radiation (`R/s`), External Temperature (°C/°F), Pressure (`hPa`), Gravity (`G`), Toxicity.
-- **Location & Contract:** Star system, posture, local area, Jurisdiction, Armistice / Open zone status, CrimeStat, and active tracked contract title and objective.
+- **Vitals:** Health (`%`), Blood Oxygen (`O₂ %`), Hydration (`HYD %`), Nutrition (`NTR %`), Heart Rate (`bpm`), Body Temp (`°C`/`°F`), Intoxication.
+- **Suit & Environment:** Atmosphere (`SAFE` / `HAZARD`), Radiation (`R/s`), External Temp (`°C`/`°F`), Pressure (`hPa`), Gravity (`G`).
+- **Location & Mission:** Star system, posture (`ON FOOT` / `EVA` / `SEATED`), local area, Jurisdiction & Armistice/Open zone, CrimeStat, aUEC Balance, and Tracked Contract progress.
+
+See the full list of app data points, thresholds, and all 19 watch-face complications in [Sensors & Complications](docs/sensors-and-complications.md).
+
+## Documentation Index
+
+| Document or file | Purpose |
+| --- | --- |
+| [Sensors & Complications](docs/sensors-and-complications.md) | Complete list of watch-app data points, thresholds, widget fields, and all 19 complication providers |
+| [Changelog](CHANGELOG.md) | Release history and notable changes across alpha versions |
+| [Privacy Policy](PRIVACY_POLICY.md) | Local-only data handling, Keystore encryption, and network policy |
+| [Third-Party Licenses](THIRD_PARTY_LICENSES.md) | Licenses for bundled fonts, SDK schemas, and software dependencies |
 
 ## Privacy & Security
 

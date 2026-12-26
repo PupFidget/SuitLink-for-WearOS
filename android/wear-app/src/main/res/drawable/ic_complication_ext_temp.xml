@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Thermometer with external thermal rays (SuitLink External Temp) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11.5,13.8 L11.5,5.0 A2.1,2.1 0 0,0 7.3,5.0 L7.3,13.8 A5.0,5.0 0 1,0 11.5,13.8 Z M9.4,15.5 A2.0,2.0 0 1,1 9.4,19.5 A2.0,2.0 0 1,1 9.4,15.5 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M15.2,6.5 L20.8,6.5 M15.2,10.5 L19.6,10.5 M15.2,14.5 L20.8,14.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.3" />
+</vector>
