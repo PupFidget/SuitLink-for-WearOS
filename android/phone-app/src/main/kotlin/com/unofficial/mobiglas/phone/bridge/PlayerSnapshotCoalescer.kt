@@ -36,7 +36,7 @@ class PlayerSnapshotCoalescer(
         cachedContractDetails = null
     }
 
-    fun onOffline(state: ConnectionState): PlayerTelemetrySnapshot {
+    fun onOffline(state: ConnectionState, statusDetail: String? = null): PlayerTelemetrySnapshot {
         if (state == ConnectionState.DISCONNECTED || state == ConnectionState.UNAUTHENTICATED) {
             incapacitated = false
             cachedContractRevision = null
@@ -47,6 +47,7 @@ class PlayerSnapshotCoalescer(
             updatedAtUnixMs = nowMs(),
             lifeEvent = lastLifeEvent,
             lifeEventSequence = lifeEventSeq,
+            statusDetail = statusDetail,
         )
         lastSnapshot = snap
         lastEmitMs = snap.updatedAtUnixMs

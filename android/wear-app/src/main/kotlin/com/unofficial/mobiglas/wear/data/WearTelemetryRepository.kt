@@ -1,28 +1,51 @@
 package com.unofficial.mobiglas.wear.data
 
 import android.content.Context
+import android.net.Uri
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.CapabilityInfo
+import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import com.unofficial.mobiglas.protocol.BridgeStatus
 import com.unofficial.mobiglas.protocol.ConnectionState
 import com.unofficial.mobiglas.protocol.DataLayerPaths
 import com.unofficial.mobiglas.protocol.MobiGlasConfig
 import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
 import com.unofficial.mobiglas.protocol.ProtocolJson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 
 private val Context.wearDataStore by preferencesDataStore(name = "mobiglas_wear_state")
 
+@Serializable
+data class WatchBridgeState(
+    val phoneReachable: Boolean = false,
+    val bridgeRunning: Boolean = false,
+    val pcConfigured: Boolean = false,
+    val pcConnectionState: ConnectionState = ConnectionState.DISCONNECTED,
+    val statusDetail: String? = null,
+    val updatedAtUnixMs: Long = 0L,
+)
+
 /**
- * Single source of truth on the watch for live player telemetry and user config.
+ * Single source of truth on the watch for live player telemetry, bridge reachability, and user config.
  * Backed by an in-memory StateFlow for instant 1-2 Hz UI updates and DataStore for
  * fast non-blocking reads by Complication providers and Wear OS Widgets.
  */
@@ -31,14 +54,167 @@ object WearTelemetryRepository {
     private val snapshotKey = stringPreferencesKey("latest_snapshot_v1")
     private val lastPlayerNameKey = stringPreferencesKey("last_known_player_name_v1")
     private val configKey = stringPreferencesKey("wear_config_v1")
+    private val bridgeStateKey = stringPreferencesKey("watch_bridge_state_v1")
+
+    private val stateMutex = Mutex()
 
     @Volatile
     private var cachedLastPlayerName: String? = null
 
+    @Volatile
+    private var bridgeCapabilityPresent: Boolean = false
+
+    @Volatile
+    private var activeCapabilityPresent: Boolean = false
+
+    @Volatile
+    private var connectedNodesPresent: Boolean = false
+
+    @Volatile
+    private var lastCapabilityObservedAtWatchMs: Long = 0L
+
+    @Volatile
+    private var lastBridgeStatus: BridgeStatus? = null
+
+    @Volatile
+    private var lastBridgeStatusPhoneAtMs: Long = 0L
+
+    @Volatile
+    private var lastBridgeStatusReceivedAtWatchMs: Long = 0L
+
+    @Volatile
+    private var lastSnapshotPhoneAtMs: Long = 0L
+
+    @Volatile
+    private var lastStopBridgeStatusPhoneAtMs: Long = 0L
+
+    @Volatile
+    private var hasExplicitBridgeState: Boolean = false
+
+    @Volatile
+    private var eventSequence: Long = 0L
+
+    @Volatile
+    private var capabilityEventSeq: Long = 0L
+
+    @Volatile
+    private var bridgeStatusEventSeq: Long = 0L
+
+    @Volatile
+    private var debugOverrideActive: Boolean = false
+
     private val _liveSnapshot = MutableStateFlow(
-        PlayerTelemetrySnapshot(connectionState = ConnectionState.DISCONNECTED)
+        PlayerTelemetrySnapshot(connectionState = ConnectionState.DISCONNECTED),
     )
     val liveSnapshot: StateFlow<PlayerTelemetrySnapshot> = _liveSnapshot.asStateFlow()
+
+    private val _bridgeState = MutableStateFlow(WatchBridgeState())
+    val bridgeState: StateFlow<WatchBridgeState> = _bridgeState.asStateFlow()
+
+    /**
+     * Pure, deterministic bridge-state resolver.
+     * - When `!phoneReachable`, always forces `bridgeRunning = false` and `DISCONNECTED`
+     *   (ignoring stale `DataClient` items).
+     * - When `phoneReachable`, `bridgeRunning` is `true` if `CAPABILITY_PHONE_BRIDGE_ACTIVE`
+     *   has a reachable node OR an up-to-date `PATH_BRIDGE_STATUS` reports `bridgeRunning == true`.
+     * - When `bridgeStatusReceivedAtWatchMs > 0L`, watch-clock observation timestamps are
+     *   compared strictly against watch-clock `capabilityUpdatedAtMs` (eliminating phone-vs-watch
+     *   wall-clock skew). When `bridgeStatusReceivedAtWatchMs == 0L`, falls back to
+     *   `bridgeStatus.updatedAtUnixMs` for pure unit-test inputs.
+     */
+    fun resolveWatchBridgeState(
+        phoneReachable: Boolean,
+        activeCapabilityPresent: Boolean = false,
+        bridgeStatus: BridgeStatus? = null,
+        latestSnapshot: PlayerTelemetrySnapshot? = null,
+        capabilityUpdatedAtMs: Long = 0L,
+        statusFromLiveMessage: Boolean = false,
+        bridgeStatusReceivedAtWatchMs: Long = 0L,
+    ): WatchBridgeState {
+        if (!phoneReachable) {
+            return WatchBridgeState(
+                phoneReachable = false,
+                bridgeRunning = false,
+                pcConfigured = bridgeStatus?.pcConfigured ?: false,
+                pcConnectionState = ConnectionState.DISCONNECTED,
+                statusDetail = null,
+                updatedAtUnixMs = maxOf(
+                    bridgeStatus?.updatedAtUnixMs ?: 0L,
+                    capabilityUpdatedAtMs,
+                ),
+            )
+        }
+
+        val statusPhoneAt = bridgeStatus?.updatedAtUnixMs ?: 0L
+        val hasWatchStatusTimestamp = bridgeStatusReceivedAtWatchMs > 0L
+        val effectiveStatusWatchAt = if (hasWatchStatusTimestamp) bridgeStatusReceivedAtWatchMs else statusPhoneAt
+
+        val bridgeRunning = when {
+            activeCapabilityPresent -> {
+                if (bridgeStatus != null && !bridgeStatus.bridgeRunning) {
+                    val liveStopOverride = statusFromLiveMessage &&
+                        (effectiveStatusWatchAt == 0L || effectiveStatusWatchAt >= capabilityUpdatedAtMs)
+                    val newerStatusStop = effectiveStatusWatchAt > 0L &&
+                        capabilityUpdatedAtMs > 0L &&
+                        effectiveStatusWatchAt > capabilityUpdatedAtMs
+                    !(liveStopOverride || newerStatusStop)
+                } else {
+                    true
+                }
+            }
+            bridgeStatus != null && bridgeStatus.bridgeRunning -> {
+                if (hasWatchStatusTimestamp) {
+                    if (statusFromLiveMessage) {
+                        bridgeStatusReceivedAtWatchMs >= capabilityUpdatedAtMs
+                    } else {
+                        statusPhoneAt > 0L && bridgeStatusReceivedAtWatchMs > capabilityUpdatedAtMs
+                    }
+                } else {
+                    when {
+                        statusFromLiveMessage -> !(capabilityUpdatedAtMs > statusPhoneAt && statusPhoneAt > 0L)
+                        statusPhoneAt <= 0L -> false
+                        capabilityUpdatedAtMs > statusPhoneAt -> false
+                        else -> true
+                    }
+                }
+            }
+            else -> false
+        }
+
+        val snapPhoneAt = latestSnapshot?.updatedAtUnixMs ?: 0L
+        val snapshotHasContent = latestSnapshot != null && (
+            latestSnapshot.updatedAtUnixMs > 0L ||
+                latestSnapshot.sequence > 0L ||
+                latestSnapshot.connectionState != ConnectionState.DISCONNECTED
+            )
+
+        val pcConnectionState: ConnectionState
+        val statusDetail: String?
+        if (!bridgeRunning) {
+            pcConnectionState = ConnectionState.DISCONNECTED
+            statusDetail = null
+        } else if (latestSnapshot != null && snapshotHasContent && (bridgeStatus == null || snapPhoneAt >= statusPhoneAt)) {
+            pcConnectionState = latestSnapshot.connectionState
+            statusDetail = when {
+                latestSnapshot.isLiveInGame -> latestSnapshot.statusDetail
+                !latestSnapshot.statusDetail.isNullOrBlank() -> latestSnapshot.statusDetail
+                latestSnapshot.connectionState == ConnectionState.DISCONNECTED -> bridgeStatus?.statusDetail
+                else -> null
+            }
+        } else {
+            pcConnectionState = bridgeStatus?.pcConnectionState ?: ConnectionState.DISCONNECTED
+            statusDetail = bridgeStatus?.statusDetail
+        }
+
+        return WatchBridgeState(
+            phoneReachable = true,
+            bridgeRunning = bridgeRunning,
+            pcConfigured = bridgeStatus?.pcConfigured ?: false,
+            pcConnectionState = pcConnectionState,
+            statusDetail = statusDetail,
+            updatedAtUnixMs = maxOf(statusPhoneAt, snapPhoneAt, capabilityUpdatedAtMs),
+        )
+    }
 
     fun configFlow(context: Context): Flow<MobiGlasConfig> =
         context.applicationContext.wearDataStore.data.map { prefs ->
@@ -48,12 +224,69 @@ object WearTelemetryRepository {
         }
 
     suspend fun readLatestSnapshot(context: Context): PlayerTelemetrySnapshot {
+        val appCtx = context.applicationContext
         val current = _liveSnapshot.value
+        val currentBridge = _bridgeState.value
+        if (hasExplicitBridgeState) {
+            if (!currentBridge.phoneReachable || !currentBridge.bridgeRunning) {
+                if (!current.isLiveInGame && current.connectionState == ConnectionState.DISCONNECTED) {
+                    return current
+                }
+                return PlayerTelemetrySnapshot(
+                    connectionState = ConnectionState.DISCONNECTED,
+                    playerName = current.playerName ?: readLastKnownPlayerName(appCtx),
+                    updatedAtUnixMs = currentBridge.updatedAtUnixMs,
+                )
+            }
+            if (current.sequence > 0L || current.updatedAtUnixMs > 0L) return current
+        }
         if (current.sequence > 0L || current.updatedAtUnixMs > 0L) return current
-        val raw = context.applicationContext.wearDataStore.data.first()[snapshotKey]
-            ?: return current
-        return runCatching { ProtocolJson.decodeSnapshot(raw.encodeToByteArray()) }
+
+        val prefs = appCtx.wearDataStore.data.first()
+        val rawSnapshot = prefs[snapshotKey] ?: return current
+        val decodedSnapshot = runCatching { ProtocolJson.decodeSnapshot(rawSnapshot.encodeToByteArray()) }
             .getOrDefault(current)
+
+        val storedBridge = prefs[bridgeStateKey]?.let { rawBridge ->
+            runCatching { ProtocolJson.codec.decodeFromString<WatchBridgeState>(rawBridge) }.getOrNull()
+        }
+        val preservedName = decodedSnapshot.playerName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: prefs[lastPlayerNameKey]?.trim()?.takeIf { it.isNotEmpty() }
+
+        // Cold-start GMS reachability check (short timeout; unit tests without GMS fall back to storedBridge).
+        val liveGmsState: Pair<Boolean, Boolean>? = withTimeoutOrNull(400L) {
+            runCatchingCancellable {
+                val nodes = Wearable.getNodeClient(appCtx).connectedNodes.await()
+                val activeCap = Wearable.getCapabilityClient(appCtx)
+                    .getCapability(DataLayerPaths.CAPABILITY_PHONE_BRIDGE_ACTIVE, CapabilityClient.FILTER_REACHABLE)
+                    .await()
+                    .nodes
+                val bridgeCap = Wearable.getCapabilityClient(appCtx)
+                    .getCapability(DataLayerPaths.CAPABILITY_PHONE_BRIDGE, CapabilityClient.FILTER_REACHABLE)
+                    .await()
+                    .nodes
+                val reachable = nodes.isNotEmpty() || activeCap.isNotEmpty() || bridgeCap.isNotEmpty()
+                val active = reachable && activeCap.isNotEmpty()
+                reachable to active
+            }.getOrNull()
+        }
+
+        val staleByLiveGms = liveGmsState != null && (
+            !liveGmsState.first || (!liveGmsState.second && storedBridge?.bridgeRunning != true)
+            )
+        val staleByStoredBridge = storedBridge != null &&
+            (!storedBridge.phoneReachable || !storedBridge.bridgeRunning) &&
+            decodedSnapshot.connectionState != ConnectionState.DISCONNECTED
+
+        if (staleByLiveGms || staleByStoredBridge) {
+            return PlayerTelemetrySnapshot(
+                connectionState = ConnectionState.DISCONNECTED,
+                playerName = preservedName,
+                updatedAtUnixMs = storedBridge?.updatedAtUnixMs ?: 0L,
+            )
+        }
+
+        return decodedSnapshot
     }
 
     suspend fun readConfig(context: Context): MobiGlasConfig =
@@ -70,26 +303,356 @@ object WearTelemetryRepository {
         return stored
     }
 
+    suspend fun refreshBridgeState(context: Context): WatchBridgeState {
+        if (debugOverrideActive) {
+            return _bridgeState.value
+        }
+        val appCtx = context.applicationContext
+        val now = System.currentTimeMillis()
+
+        val connectedNodes = runCatchingCancellable {
+            Wearable.getNodeClient(appCtx).connectedNodes.await()
+        }.getOrDefault(emptyList())
+
+        val activeCapNodes = runCatchingCancellable {
+            Wearable.getCapabilityClient(appCtx)
+                .getCapability(DataLayerPaths.CAPABILITY_PHONE_BRIDGE_ACTIVE, CapabilityClient.FILTER_REACHABLE)
+                .await()
+                .nodes
+        }.getOrDefault(emptySet())
+
+        val bridgeCapNodes = runCatchingCancellable {
+            Wearable.getCapabilityClient(appCtx)
+                .getCapability(DataLayerPaths.CAPABILITY_PHONE_BRIDGE, CapabilityClient.FILTER_REACHABLE)
+                .await()
+                .nodes
+        }.getOrDefault(emptySet())
+
+        val hasNodes = connectedNodes.isNotEmpty()
+        val hasBridgeCap = bridgeCapNodes.isNotEmpty()
+        val hasActiveCap = activeCapNodes.isNotEmpty()
+        val phoneReachable = hasNodes || hasBridgeCap || hasActiveCap
+
+        var dataBridgeStatus: BridgeStatus? = null
+        var bestBridgeStatusTs = Long.MIN_VALUE
+        var dataSnapshot: PlayerTelemetrySnapshot? = null
+        var bestSnapshotTs = Long.MIN_VALUE
+        var bestSnapshotSeq = Long.MIN_VALUE
+        var dataConfig: MobiGlasConfig? = null
+        var bestConfigTs = Long.MIN_VALUE
+
+        runCatchingCancellable {
+            Wearable.getDataClient(appCtx)
+                .getDataItems(Uri.parse("wear://*/mobiglas/"), DataClient.FILTER_PREFIX)
+                .await()
+                .use { buffer ->
+                    for (item in buffer) {
+                        val path = item.uri.path ?: continue
+                        val dataMap = DataMapItem.fromDataItem(item).dataMap
+                        val json = dataMap.getString(DataLayerPaths.KEY_PAYLOAD_JSON) ?: continue
+                        val itemUpdatedAt = dataMap.getLong(DataLayerPaths.KEY_UPDATED_AT, 0L)
+                        when (path) {
+                            DataLayerPaths.PATH_BRIDGE_STATUS -> {
+                                val decoded = runCatching {
+                                    ProtocolJson.decodeBridgeStatus(json.encodeToByteArray())
+                                }.getOrNull() ?: continue
+                                val ts = maxOf(itemUpdatedAt, decoded.updatedAtUnixMs)
+                                if (dataBridgeStatus == null || ts >= bestBridgeStatusTs) {
+                                    dataBridgeStatus = decoded
+                                    bestBridgeStatusTs = ts
+                                }
+                            }
+                            DataLayerPaths.PATH_TELEMETRY_SNAPSHOT -> {
+                                val decoded = runCatching {
+                                    ProtocolJson.decodeSnapshot(json.encodeToByteArray())
+                                }.getOrNull() ?: continue
+                                val ts = maxOf(itemUpdatedAt, decoded.updatedAtUnixMs)
+                                if (dataSnapshot == null || ts > bestSnapshotTs ||
+                                    (ts == bestSnapshotTs && decoded.sequence >= bestSnapshotSeq)
+                                ) {
+                                    dataSnapshot = decoded
+                                    bestSnapshotTs = ts
+                                    bestSnapshotSeq = decoded.sequence
+                                }
+                            }
+                            DataLayerPaths.PATH_CONFIG_SYNC -> {
+                                val decoded = runCatching {
+                                    ProtocolJson.decodeConfig(json.encodeToByteArray())
+                                }.getOrNull() ?: continue
+                                val ts = maxOf(itemUpdatedAt, decoded.updatedAtUnixMs)
+                                if (dataConfig == null || ts >= bestConfigTs) {
+                                    dataConfig = decoded
+                                    bestConfigTs = ts
+                                }
+                            }
+                        }
+                    }
+                }
+        }
+
+        dataConfig?.let { saveIncomingConfigIfNewer(appCtx, it) }
+
+        val resolved = stateMutex.withLock {
+            val wasActive = activeCapabilityPresent
+            if (!phoneReachable) {
+                connectedNodesPresent = false
+                bridgeCapabilityPresent = false
+                activeCapabilityPresent = false
+            } else {
+                connectedNodesPresent = hasNodes
+                bridgeCapabilityPresent = hasBridgeCap
+                activeCapabilityPresent = hasActiveCap
+            }
+
+            if (activeCapabilityPresent || (wasActive && !activeCapabilityPresent)) {
+                lastCapabilityObservedAtWatchMs = maxOf(lastCapabilityObservedAtWatchMs, now)
+                capabilityEventSeq = ++eventSequence
+            }
+
+            val incomingStatus = dataBridgeStatus
+            if (incomingStatus != null && shouldAcceptBridgeStatus(incomingStatus, fromLiveMessage = false)) {
+                lastBridgeStatus = incomingStatus
+                if (incomingStatus.updatedAtUnixMs > 0L) {
+                    lastBridgeStatusPhoneAtMs = maxOf(lastBridgeStatusPhoneAtMs, incomingStatus.updatedAtUnixMs)
+                }
+            }
+
+            val candidateSnapshot = dataSnapshot?.takeUnless { snap ->
+                isOlderSnapshot(
+                    incoming = snap,
+                    current = _liveSnapshot.value,
+                    stopPhoneAtMs = lastStopBridgeStatusPhoneAtMs,
+                )
+            }
+
+            val resolvedState = resolveCurrentBridgeStateLocked(
+                latestSnapshot = candidateSnapshot ?: _liveSnapshot.value,
+                statusFromLiveMessage = false,
+            )
+
+            hasExplicitBridgeState = true
+            _bridgeState.value = resolvedState
+
+            if (!resolvedState.phoneReachable || !resolvedState.bridgeRunning) {
+                forceDisconnectedLocked(appCtx, resolvedState, now)
+            } else {
+                persistBridgeState(appCtx, resolvedState)
+                if (candidateSnapshot != null) {
+                    applySnapshotLocked(appCtx, candidateSnapshot, persistToDisk = true)
+                }
+            }
+
+            resolvedState
+        }
+
+        if (phoneReachable) {
+            val pingNodes = (bridgeCapNodes + activeCapNodes + connectedNodes).distinctBy { it.id }
+            val messageClient = Wearable.getMessageClient(appCtx)
+            for (node in pingNodes) {
+                runCatchingCancellable {
+                    messageClient.sendMessage(node.id, DataLayerPaths.PATH_BRIDGE_PING, ByteArray(0)).await()
+                }
+            }
+        }
+
+        return resolved
+    }
+
+    suspend fun onCapabilityChanged(context: Context, capabilityInfo: CapabilityInfo) {
+        onCapabilityChanged(
+            context = context,
+            capabilityName = capabilityInfo.name,
+            hasReachableNodes = capabilityInfo.nodes.isNotEmpty(),
+        )
+    }
+
+    suspend fun onCapabilityChanged(
+        context: Context,
+        capabilityName: String,
+        hasReachableNodes: Boolean,
+        observedAtMs: Long = System.currentTimeMillis(),
+    ) {
+        val appCtx = context.applicationContext
+        stateMutex.withLock {
+            when (capabilityName) {
+                DataLayerPaths.CAPABILITY_PHONE_BRIDGE_ACTIVE -> {
+                    activeCapabilityPresent = hasReachableNodes
+                    lastCapabilityObservedAtWatchMs = maxOf(lastCapabilityObservedAtWatchMs, observedAtMs)
+                    capabilityEventSeq = ++eventSequence
+                }
+                DataLayerPaths.CAPABILITY_PHONE_BRIDGE -> {
+                    bridgeCapabilityPresent = hasReachableNodes
+                    if (!hasReachableNodes) {
+                        connectedNodesPresent = false
+                        lastCapabilityObservedAtWatchMs = maxOf(lastCapabilityObservedAtWatchMs, observedAtMs)
+                        capabilityEventSeq = ++eventSequence
+                    }
+                }
+                else -> return
+            }
+
+            val resolved = resolveCurrentBridgeStateLocked(
+                latestSnapshot = _liveSnapshot.value,
+                statusFromLiveMessage = false,
+            )
+
+            hasExplicitBridgeState = true
+            _bridgeState.value = resolved
+
+            if (!resolved.phoneReachable || !resolved.bridgeRunning) {
+                forceDisconnectedLocked(appCtx, resolved, maxOf(observedAtMs, resolved.updatedAtUnixMs))
+            } else {
+                persistBridgeState(appCtx, resolved)
+            }
+        }
+    }
+
+    suspend fun onBridgeStatusReceived(
+        context: Context,
+        status: BridgeStatus,
+        phoneReachable: Boolean = true,
+        fromLiveMessage: Boolean = false,
+        receivedAtWatchMs: Long = System.currentTimeMillis(),
+    ) {
+        val appCtx = context.applicationContext
+        stateMutex.withLock {
+            if (!phoneReachable) {
+                connectedNodesPresent = false
+                bridgeCapabilityPresent = false
+                activeCapabilityPresent = false
+            } else {
+                if (!shouldAcceptBridgeStatus(status, fromLiveMessage)) {
+                    return
+                }
+                connectedNodesPresent = true
+                lastBridgeStatus = status
+                if (status.updatedAtUnixMs > 0L) {
+                    lastBridgeStatusPhoneAtMs = maxOf(lastBridgeStatusPhoneAtMs, status.updatedAtUnixMs)
+                }
+                if (fromLiveMessage) {
+                    lastBridgeStatusReceivedAtWatchMs = maxOf(lastBridgeStatusReceivedAtWatchMs, receivedAtWatchMs)
+                    bridgeStatusEventSeq = ++eventSequence
+                }
+                if (!status.bridgeRunning && status.updatedAtUnixMs > 0L) {
+                    lastStopBridgeStatusPhoneAtMs = maxOf(lastStopBridgeStatusPhoneAtMs, status.updatedAtUnixMs)
+                } else if (status.bridgeRunning && status.updatedAtUnixMs > lastStopBridgeStatusPhoneAtMs) {
+                    lastStopBridgeStatusPhoneAtMs = 0L
+                }
+            }
+
+            val resolved = resolveCurrentBridgeStateLocked(
+                latestSnapshot = _liveSnapshot.value,
+                statusFromLiveMessage = fromLiveMessage,
+            )
+
+            hasExplicitBridgeState = true
+            _bridgeState.value = resolved
+
+            if (!resolved.phoneReachable || !resolved.bridgeRunning) {
+                forceDisconnectedLocked(appCtx, resolved, maxOf(receivedAtWatchMs, resolved.updatedAtUnixMs))
+            } else {
+                persistBridgeState(appCtx, resolved)
+            }
+        }
+    }
+
+    suspend fun onConnectedNodesChanged(
+        context: Context,
+        connectedNodeCount: Int,
+        observedAtMs: Long = System.currentTimeMillis(),
+    ) {
+        val appCtx = context.applicationContext
+        val phoneReachable = connectedNodeCount > 0
+        stateMutex.withLock {
+            if (!phoneReachable) {
+                connectedNodesPresent = false
+                bridgeCapabilityPresent = false
+                activeCapabilityPresent = false
+                lastCapabilityObservedAtWatchMs = maxOf(lastCapabilityObservedAtWatchMs, observedAtMs)
+                capabilityEventSeq = ++eventSequence
+            } else {
+                connectedNodesPresent = true
+            }
+            val resolved = resolveCurrentBridgeStateLocked(
+                latestSnapshot = _liveSnapshot.value,
+                statusFromLiveMessage = false,
+            )
+            hasExplicitBridgeState = true
+            _bridgeState.value = resolved
+
+            if (!resolved.phoneReachable || !resolved.bridgeRunning) {
+                forceDisconnectedLocked(appCtx, resolved, maxOf(observedAtMs, resolved.updatedAtUnixMs))
+            } else {
+                persistBridgeState(appCtx, resolved)
+            }
+        }
+    }
+
+    suspend fun onPeerDisconnected(
+        context: Context,
+        remainingConnectedNodeCount: Int? = null,
+        observedAtMs: Long = System.currentTimeMillis(),
+    ) {
+        onConnectedNodesChanged(
+            context = context,
+            connectedNodeCount = remainingConnectedNodeCount ?: 0,
+            observedAtMs = observedAtMs,
+        )
+    }
+
     suspend fun onLiveSnapshotReceived(
         context: Context,
         snapshot: PlayerTelemetrySnapshot,
         persistToDisk: Boolean,
     ) {
-        _liveSnapshot.value = snapshot
-        val cleanedName = snapshot.playerName?.trim()?.takeIf { it.isNotEmpty() }
-        val nameChanged = cleanedName != null && cleanedName != cachedLastPlayerName
-        if (cleanedName != null) {
-            cachedLastPlayerName = cleanedName
-        }
-        if (persistToDisk || nameChanged) {
-            val json = if (persistToDisk) ProtocolJson.encodeSnapshot(snapshot).decodeToString() else null
-            context.applicationContext.wearDataStore.edit { prefs ->
-                if (json != null) {
-                    prefs[snapshotKey] = json
+        val appCtx = context.applicationContext
+        stateMutex.withLock {
+            val currentBridge = _bridgeState.value
+            val current = _liveSnapshot.value
+            if (isOlderSnapshot(snapshot, current, lastStopBridgeStatusPhoneAtMs)) {
+                return
+            }
+
+            if (hasExplicitBridgeState && (!currentBridge.phoneReachable || !currentBridge.bridgeRunning)) {
+                if (snapshot.isLiveInGame || (persistToDisk && snapshot.connectionState != ConnectionState.DISCONNECTED)) {
+                    return
                 }
-                if (cleanedName != null) {
-                    prefs[lastPlayerNameKey] = cleanedName
+                if (!currentBridge.phoneReachable) {
+                    return
                 }
+            }
+
+            applySnapshotLocked(appCtx, snapshot, persistToDisk)
+
+            if (!persistToDisk) {
+                connectedNodesPresent = true
+            }
+
+            // Never allow a DISCONNECTED or CONNECTING PC telemetry snapshot to flip bridgeRunning -> false.
+            _bridgeState.update { cur ->
+                val reachable = cur.phoneReachable || !persistToDisk
+                val pcState = if (cur.bridgeRunning) snapshot.connectionState else ConnectionState.DISCONNECTED
+                val detail = if (cur.bridgeRunning) {
+                    when {
+                        snapshot.isLiveInGame -> snapshot.statusDetail
+                        !snapshot.statusDetail.isNullOrBlank() -> snapshot.statusDetail
+                        snapshot.connectionState == ConnectionState.DISCONNECTED -> cur.statusDetail
+                        else -> null
+                    }
+                } else {
+                    null
+                }
+                val updatedTs = if (cur.bridgeRunning) {
+                    maxOf(cur.updatedAtUnixMs, snapshot.updatedAtUnixMs)
+                } else {
+                    cur.updatedAtUnixMs
+                }
+                cur.copy(
+                    phoneReachable = reachable,
+                    pcConnectionState = pcState,
+                    statusDetail = detail,
+                    updatedAtUnixMs = updatedTs,
+                )
             }
         }
     }
@@ -116,6 +679,190 @@ object WearTelemetryRepository {
             dataMap.putLong(DataLayerPaths.KEY_UPDATED_AT, updated.updatedAtUnixMs)
         }.asPutDataRequest().setUrgent()
 
-        runCatching { Wearable.getDataClient(context.applicationContext).putDataItem(req).await() }
+        runCatchingCancellable { Wearable.getDataClient(context.applicationContext).putDataItem(req).await() }
     }
+
+    internal fun resetForTesting() {
+        cachedLastPlayerName = null
+        bridgeCapabilityPresent = false
+        activeCapabilityPresent = false
+        connectedNodesPresent = false
+        lastCapabilityObservedAtWatchMs = 0L
+        lastBridgeStatus = null
+        lastBridgeStatusPhoneAtMs = 0L
+        lastBridgeStatusReceivedAtWatchMs = 0L
+        lastSnapshotPhoneAtMs = 0L
+        lastStopBridgeStatusPhoneAtMs = 0L
+        hasExplicitBridgeState = false
+        eventSequence = 0L
+        capabilityEventSeq = 0L
+        bridgeStatusEventSeq = 0L
+        _liveSnapshot.value = PlayerTelemetrySnapshot(connectionState = ConnectionState.DISCONNECTED)
+        _bridgeState.value = WatchBridgeState()
+    }
+
+    private fun resolveCurrentBridgeStateLocked(
+        latestSnapshot: PlayerTelemetrySnapshot?,
+        statusFromLiveMessage: Boolean,
+    ): WatchBridgeState {
+        val phoneReachable = bridgeCapabilityPresent || activeCapabilityPresent || connectedNodesPresent
+        val capWatchAt: Long
+        val statusWatchAt: Long
+        when {
+            capabilityEventSeq > bridgeStatusEventSeq -> {
+                statusWatchAt = maxOf(lastBridgeStatusReceivedAtWatchMs, if (lastBridgeStatus != null) 1L else 0L)
+                capWatchAt = maxOf(lastCapabilityObservedAtWatchMs, statusWatchAt + 1L)
+            }
+            bridgeStatusEventSeq > capabilityEventSeq -> {
+                capWatchAt = lastCapabilityObservedAtWatchMs
+                statusWatchAt = maxOf(lastBridgeStatusReceivedAtWatchMs, capWatchAt + 1L)
+            }
+            else -> {
+                capWatchAt = lastCapabilityObservedAtWatchMs
+                statusWatchAt = lastBridgeStatusReceivedAtWatchMs
+            }
+        }
+        return resolveWatchBridgeState(
+            phoneReachable = phoneReachable,
+            activeCapabilityPresent = activeCapabilityPresent,
+            bridgeStatus = lastBridgeStatus,
+            latestSnapshot = latestSnapshot,
+            capabilityUpdatedAtMs = capWatchAt,
+            statusFromLiveMessage = statusFromLiveMessage,
+            bridgeStatusReceivedAtWatchMs = statusWatchAt,
+        )
+    }
+
+    private fun shouldAcceptBridgeStatus(incoming: BridgeStatus, fromLiveMessage: Boolean): Boolean {
+        if (lastBridgeStatusPhoneAtMs <= 0L) return true
+        if (incoming.updatedAtUnixMs > 0L) {
+            return incoming.updatedAtUnixMs >= lastBridgeStatusPhoneAtMs
+        }
+        return fromLiveMessage && !incoming.bridgeRunning
+    }
+
+    private fun isOlderSnapshot(
+        incoming: PlayerTelemetrySnapshot,
+        current: PlayerTelemetrySnapshot,
+        stopPhoneAtMs: Long,
+    ): Boolean {
+        if (stopPhoneAtMs > 0L && incoming.updatedAtUnixMs in 1 until stopPhoneAtMs) {
+            return true
+        }
+        return when {
+            incoming.updatedAtUnixMs > 0L && current.updatedAtUnixMs > 0L -> {
+                incoming.updatedAtUnixMs < current.updatedAtUnixMs ||
+                    (incoming.updatedAtUnixMs == current.updatedAtUnixMs && incoming.sequence < current.sequence)
+            }
+            incoming.updatedAtUnixMs == 0L && current.updatedAtUnixMs > 0L -> {
+                incoming.sequence <= current.sequence
+            }
+            incoming.updatedAtUnixMs == 0L && current.updatedAtUnixMs == 0L -> {
+                current.sequence > 0L && incoming.sequence < current.sequence
+            }
+            else -> false
+        }
+    }
+
+    private suspend fun applySnapshotLocked(
+        appCtx: Context,
+        snapshot: PlayerTelemetrySnapshot,
+        persistToDisk: Boolean,
+    ) {
+        if (snapshot.updatedAtUnixMs > 0L) {
+            lastSnapshotPhoneAtMs = maxOf(lastSnapshotPhoneAtMs, snapshot.updatedAtUnixMs)
+        }
+        _liveSnapshot.value = snapshot
+        val cleanedName = snapshot.playerName?.trim()?.takeIf { it.isNotEmpty() }
+        val nameChanged = cleanedName != null && cleanedName != cachedLastPlayerName
+        if (cleanedName != null) {
+            cachedLastPlayerName = cleanedName
+        }
+        if (persistToDisk || nameChanged) {
+            val json = if (persistToDisk) ProtocolJson.encodeSnapshot(snapshot).decodeToString() else null
+            appCtx.wearDataStore.edit { prefs ->
+                if (json != null) {
+                    prefs[snapshotKey] = json
+                }
+                if (cleanedName != null) {
+                    prefs[lastPlayerNameKey] = cleanedName
+                }
+            }
+        }
+    }
+
+    private suspend fun forceDisconnectedLocked(
+        appCtx: Context,
+        bridgeState: WatchBridgeState,
+        disconnectedAtMs: Long,
+    ) {
+        val currentName = _liveSnapshot.value.playerName?.trim()?.takeIf { it.isNotEmpty() }
+        val preservedName = currentName ?: readLastKnownPlayerName(appCtx) ?: run {
+            val raw = appCtx.wearDataStore.data.first()[snapshotKey]
+            raw?.let {
+                runCatching { ProtocolJson.decodeSnapshot(it.encodeToByteArray()) }.getOrNull()
+                    ?.playerName?.trim()?.takeIf { name -> name.isNotEmpty() }
+            }
+        }
+        if (preservedName != null) {
+            cachedLastPlayerName = preservedName
+        }
+        // Keep _liveSnapshot.updatedAtUnixMs strictly in the phone clock domain so
+        // watch-vs-phone wall-clock skew never rejects future snapshots after reconnect.
+        val phoneTimestamp = maxOf(
+            lastSnapshotPhoneAtMs,
+            lastStopBridgeStatusPhoneAtMs,
+        )
+        val disconnectedSnapshot = PlayerTelemetrySnapshot(
+            connectionState = ConnectionState.DISCONNECTED,
+            playerName = preservedName,
+            updatedAtUnixMs = phoneTimestamp,
+        )
+        _liveSnapshot.value = disconnectedSnapshot
+
+        val snapJson = ProtocolJson.encodeSnapshot(disconnectedSnapshot).decodeToString()
+        val bridgeJson = ProtocolJson.codec.encodeToString(bridgeState)
+        appCtx.wearDataStore.edit { prefs ->
+            prefs[snapshotKey] = snapJson
+            prefs[bridgeStateKey] = bridgeJson
+            if (preservedName != null) {
+                prefs[lastPlayerNameKey] = preservedName
+            }
+        }
+    }
+
+    internal suspend fun applyDebugMockState(
+        context: Context,
+        snapshot: PlayerTelemetrySnapshot,
+        bridgeState: WatchBridgeState,
+    ) {
+        val appCtx = context.applicationContext
+        stateMutex.withLock {
+            debugOverrideActive = true
+            hasExplicitBridgeState = true
+            _bridgeState.value = bridgeState
+            persistBridgeState(appCtx, bridgeState)
+            applySnapshotLocked(appCtx, snapshot, persistToDisk = true)
+        }
+    }
+
+    internal fun clearDebugMockState() {
+        debugOverrideActive = false
+    }
+
+    private suspend fun persistBridgeState(appCtx: Context, bridgeState: WatchBridgeState) {
+        val bridgeJson = ProtocolJson.codec.encodeToString(bridgeState)
+        appCtx.wearDataStore.edit { prefs ->
+            prefs[bridgeStateKey] = bridgeJson
+        }
+    }
+
+    private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
 }

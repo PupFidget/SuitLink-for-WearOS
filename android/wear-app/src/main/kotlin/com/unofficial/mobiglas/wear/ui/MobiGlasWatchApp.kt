@@ -66,12 +66,14 @@ import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
 import com.unofficial.mobiglas.protocol.ThemePreset
 import com.unofficial.mobiglas.protocol.TrackedContractSnapshot
 import com.unofficial.mobiglas.wear.R
+import com.unofficial.mobiglas.wear.data.WatchBridgeState
 
 @Composable
 fun MobiGlasWatchApp(
     snapshot: PlayerTelemetrySnapshot,
     config: MobiGlasConfig,
     onUpdateConfig: ((MobiGlasConfig) -> MobiGlasConfig) -> Unit,
+    bridgeState: WatchBridgeState = WatchBridgeState(),
 ) {
     val ambientManager = LocalAmbientModeManager.current
     val isAmbient = ambientManager?.currentAmbientMode is AmbientMode.Ambient
@@ -101,9 +103,9 @@ fun MobiGlasWatchApp(
                 ) { page ->
                     AnimatedPage(pageIndex = page, pagerState = pagerState) {
                         when (page) {
-                            0 -> PhysicalStatusPage(snapshot, config, isAmbient)
-                            1 -> SuitEnvironmentPage(snapshot, config, isAmbient)
-                            2 -> LocationContractPage(snapshot, config, isAmbient)
+                            0 -> PhysicalStatusPage(snapshot, bridgeState, config, isAmbient)
+                            1 -> SuitEnvironmentPage(snapshot, bridgeState, config, isAmbient)
+                            2 -> LocationContractPage(snapshot, bridgeState, config, isAmbient)
                             else -> WatchSettingsPage(config, onUpdateConfig)
                         }
                     }
@@ -137,6 +139,7 @@ private fun LocomotionState.hudLabel(): String? = when (this) {
 @Composable
 private fun PhysicalStatusPage(
     snapshot: PlayerTelemetrySnapshot,
+    bridgeState: WatchBridgeState,
     config: MobiGlasConfig,
     isAmbient: Boolean,
 ) {
@@ -173,7 +176,7 @@ private fun PhysicalStatusPage(
                         .padding(contentPadding)
                         .padding(horizontal = 30.dp),
                 ) {
-                    OfflineStatusPod(snapshot.connectionState, isAmbient)
+                    OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
                 }
             } else {
                 val pods = buildList {
@@ -254,9 +257,6 @@ private fun PhysicalStatusPage(
                 pilotHandle = snapshot.pilotHandle(),
                 statusText = snapshot.formattedConnectionStatus(),
                 isAmbient = isAmbient,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 20.dp),
             )
         }
     }
@@ -265,6 +265,7 @@ private fun PhysicalStatusPage(
 @Composable
 private fun SuitEnvironmentPage(
     snapshot: PlayerTelemetrySnapshot,
+    bridgeState: WatchBridgeState,
     config: MobiGlasConfig,
     isAmbient: Boolean,
 ) {
@@ -303,7 +304,7 @@ private fun SuitEnvironmentPage(
                         .padding(contentPadding)
                         .padding(horizontal = 30.dp),
                 ) {
-                    OfflineStatusPod(snapshot.connectionState, isAmbient)
+                    OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
                 }
             } else {
                 val pods = buildList {
@@ -382,9 +383,6 @@ private fun SuitEnvironmentPage(
                 pilotHandle = snapshot.pilotHandle(),
                 statusText = snapshot.formattedConnectionStatus(),
                 isAmbient = isAmbient,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 20.dp),
             )
         }
     }
@@ -393,6 +391,7 @@ private fun SuitEnvironmentPage(
 @Composable
 private fun LocationContractPage(
     snapshot: PlayerTelemetrySnapshot,
+    bridgeState: WatchBridgeState,
     config: MobiGlasConfig,
     isAmbient: Boolean,
 ) {
@@ -400,6 +399,20 @@ private fun LocationContractPage(
     val (systemLine, localTitle) = formatLocationHeaderAndTitle(snapshot)
     val locomotionTag = snapshot.locomotion.hudLabel()
     val headerMeta = listOfNotNull(systemLine, locomotionTag).joinToString(" • ")
+
+    val zoneText = when (snapshot.armisticeZone) {
+        true -> "ARMISTICE"
+        false -> "OPEN"
+        null -> PlayerTelemetrySnapshot.NO_DATA
+    }
+    val contract = snapshot.trackedContract
+    val contractTitle = contract?.let {
+        if (it.objectivesTotal > 0) {
+            "${it.title.uppercase()}  ${it.objectivesCompleted}/${it.objectivesTotal}"
+        } else {
+            it.title.uppercase()
+        }
+    }
 
     ScreenScaffold(timeText = {}) { contentPadding ->
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -411,152 +424,31 @@ private fun LocationContractPage(
                 isAmbient = isAmbient,
             )
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 34.dp),
-            ) {
-                if (!snapshot.isLiveInGame) {
-                    OfflineStatusPod(snapshot.connectionState, isAmbient)
-                } else {
-                    val showLocation = PlayerStatId.LOCATION in config.visibleStats
-                    val showUec = PlayerStatId.UEC_BALANCE in config.visibleStats
-                    if (showLocation || showUec) {
-                        val podShape = RoundedCornerShape(10.dp)
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 6.dp)
-                                .clip(podShape)
-                                .background(if (isAmbient) Color.Black else palette.podFill, podShape)
-                                .border(1.25.dp, if (isAmbient) Color(0xFF3A4A54) else palette.podBorder, podShape)
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                        ) {
-                            if (showLocation) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_complication_location),
-                                        contentDescription = null,
-                                        tint = if (isAmbient) palette.iconTint.copy(alpha = 0.45f) else palette.iconTint,
-                                        modifier = Modifier.size(11.dp),
-                                    )
-                                    Text(
-                                        text = headerMeta.ifEmpty { "LOCATION" },
-                                        style = SuitLinkHudText.podLabel,
-                                        color = if (isAmbient) palette.textSecondary.copy(alpha = 0.42f) else palette.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Text(
-                                    text = localTitle,
-                                    style = SuitLinkHudText.podValue,
-                                    color = if (isAmbient) palette.textHero.copy(alpha = 0.55f) else palette.textHero,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (showUec) {
-                                Text(
-                                    text = snapshot.formattedUec(),
-                                    style = SuitLinkHudText.miniValue,
-                                    color = if (isAmbient) palette.accent.copy(alpha = 0.50f) else palette.accent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-
-                    val showLaw = PlayerStatId.JURISDICTION in config.visibleStats
-                    val showCrime = PlayerStatId.CRIME_STAT in config.visibleStats
-                    if (showLaw || showCrime) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            if (showLaw) {
-                                val zoneText = when (snapshot.armisticeZone) {
-                                    true -> "ARMISTICE"
-                                    false -> "OPEN"
-                                    null -> PlayerTelemetrySnapshot.NO_DATA
-                                }
-                                SuitLinkMiniPill(
-                                    label = (snapshot.jurisdiction ?: "LAW").uppercase(),
-                                    value = zoneText,
-                                    accentColor = if (snapshot.armisticeZone == true) palette.safe else palette.warning,
-                                    isAmbient = isAmbient,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            if (showCrime) {
-                                SuitLinkMiniPill(
-                                    label = "CRIME",
-                                    value = snapshot.formattedCrimeStat(),
-                                    accentColor = if ((snapshot.crimeStat ?: 0) > 0) palette.hazard else palette.safe,
-                                    isAmbient = isAmbient,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-
-                    if (PlayerStatId.CONTRACT in config.visibleStats && snapshot.trackedContract != null) {
-                        val contract = snapshot.trackedContract!!
-                        val podShape = RoundedCornerShape(10.dp)
-                        val titleLine = if (contract.objectivesTotal > 0) {
-                            "${contract.title.uppercase()}  ${contract.objectivesCompleted}/${contract.objectivesTotal}"
-                        } else {
-                            contract.title.uppercase()
-                        }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .clip(podShape)
-                                .background(if (isAmbient) Color.Black else palette.podFill, podShape)
-                                .border(1.dp, if (isAmbient) Color(0xFF3A4A54) else palette.podBorder.copy(alpha = 0.72f), podShape)
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = titleLine,
-                                style = SuitLinkHudText.miniValue,
-                                color = if (isAmbient) palette.textPrimary.copy(alpha = 0.50f) else palette.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (!contract.objectiveText.isNullOrBlank()) {
-                                Text(
-                                    text = contract.objectiveText!!,
-                                    style = SuitLinkHudText.miniLabel,
-                                    color = if (isAmbient) palette.textSecondary.copy(alpha = 0.35f) else palette.textSecondary,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
+            if (!snapshot.isLiveInGame) {
+                OfflineStatusPod(bridgeState, snapshot.connectionState, isAmbient)
+            } else {
+                SuitLinkLocationLayout(
+                    showLocation = PlayerStatId.LOCATION in config.visibleStats,
+                    headerMeta = headerMeta,
+                    localTitle = localTitle,
+                    showLaw = PlayerStatId.JURISDICTION in config.visibleStats,
+                    lawLabel = (snapshot.jurisdiction ?: "LAW").uppercase(),
+                    lawValue = zoneText,
+                    lawAccentColor = if (snapshot.armisticeZone == true) palette.safe else palette.warning,
+                    showCrime = PlayerStatId.CRIME_STAT in config.visibleStats,
+                    crimeValue = snapshot.formattedCrimeStat(),
+                    crimeAccentColor = if ((snapshot.crimeStat ?: 0) > 0) palette.hazard else palette.safe,
+                    showContract = PlayerStatId.CONTRACT in config.visibleStats,
+                    contractTitle = contractTitle,
+                    contractObjective = contract?.objectiveText,
+                    isAmbient = isAmbient,
+                )
             }
 
             SuitLinkPilotFooter(
                 pilotHandle = snapshot.pilotHandle(),
                 statusText = snapshot.formattedConnectionStatus(),
                 isAmbient = isAmbient,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 20.dp),
             )
         }
     }
@@ -733,54 +625,52 @@ private fun WatchSettingsPage(
     }
 }
 
+internal fun resolveOfflineStatusText(
+    bridgeState: WatchBridgeState,
+    snapshotState: ConnectionState,
+): Pair<String, String> {
+    if (!bridgeState.phoneReachable) {
+        return "PHONE OFFLINE" to "Connect watch to phone"
+    }
+    if (!bridgeState.bridgeRunning) {
+        return "BRIDGE STOPPED" to "Start Bridge on phone"
+    }
+    val effectiveState = if (snapshotState != ConnectionState.DISCONNECTED) {
+        snapshotState
+    } else {
+        bridgeState.pcConnectionState
+    }
+    return when (effectiveState) {
+        ConnectionState.UNAUTHENTICATED -> "AUTH REQUIRED" to "Check passphrase on phone"
+        ConnectionState.STANDBY_FRONT_END -> "UPLINK STANDBY" to "Star Citizen in menu"
+        ConnectionState.STANDBY_LOADING -> "LOADING UNIVERSE" to "Waiting for character..."
+        else -> "BRIDGE ACTIVE" to (
+            bridgeState.statusDetail?.trim()?.takeIf { it.isNotEmpty() }
+                ?: "Connecting to Star Citizen..."
+            )
+    }
+}
+
 @Composable
 private fun OfflineStatusPod(
-    state: ConnectionState,
+    bridgeState: WatchBridgeState,
+    snapshotState: ConnectionState,
     isAmbient: Boolean,
 ) {
     val palette = LocalSuitLinkPalette.current
-    val headline = when (state) {
-        ConnectionState.STANDBY_FRONT_END -> "UPLINK STANDBY"
-        ConnectionState.STANDBY_LOADING -> "LOADING UNIVERSE"
-        ConnectionState.CONNECTING -> "ESTABLISHING LINK"
-        ConnectionState.UNAUTHENTICATED -> "AUTH REQUIRED"
-        else -> "SUITLINK OFFLINE"
+    val (headline, detail) = resolveOfflineStatusText(bridgeState, snapshotState)
+    val accent = when (headline) {
+        "AUTH REQUIRED" -> palette.hazard
+        "UPLINK STANDBY", "LOADING UNIVERSE" -> palette.warning
+        "BRIDGE ACTIVE" -> palette.accent
+        else -> palette.podBorder
     }
-    val detail = when (state) {
-        ConnectionState.STANDBY_FRONT_END -> "Star Citizen in menu"
-        ConnectionState.STANDBY_LOADING -> "Waiting for character..."
-        ConnectionState.CONNECTING -> "Syncing via Phone Companion"
-        ConnectionState.UNAUTHENTICATED -> "Check passphrase on PC"
-        else -> "Start Bridge on phone"
-    }
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (isAmbient) Color.Black else palette.podFill, shape)
-            .border(1.25.dp, if (isAmbient) Color(0xFF3A4A54) else palette.podBorder, shape)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-    ) {
-        Text(
-            text = headline,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = if (isAmbient) palette.textMuted.copy(alpha = 0.55f) else palette.accent,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = detail,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isAmbient) palette.textSecondary.copy(alpha = 0.40f) else palette.textSecondary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    SuitLinkSystemStatusPod(
+        headline = headline,
+        detail = detail,
+        accentColor = accent,
+        isAmbient = isAmbient,
+    )
 }
 
 @Preview(device = "id:wearos_small_round", showSystemUi = true)
@@ -815,5 +705,11 @@ private fun MobiGlasWatchAppPreview() {
         ),
         config = MobiGlasConfig(),
         onUpdateConfig = {},
+        bridgeState = WatchBridgeState(
+            phoneReachable = true,
+            bridgeRunning = true,
+            pcConfigured = true,
+            pcConnectionState = ConnectionState.ACTIVE,
+        ),
     )
 }

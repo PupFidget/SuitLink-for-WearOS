@@ -10,13 +10,74 @@ import com.unofficial.mobiglas.protocol.GameConnectionConfig
  */
 object LanHostValidator {
 
+    enum class HostNetworkPreference {
+        LAN_FIRST,
+        VPN_FIRST,
+        DEFAULT,
+    }
+
     private const val MAX_PASSPHRASE_LENGTH = 128
     private const val MIN_PORT = 1024
     private const val MAX_PORT = 65535
 
+    private val ZONE_ID_PATTERN = Regex("^[A-Za-z0-9._-]+$")
     private val SINGLE_LABEL_HOSTNAME = Regex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
     private val DOMAIN_LABEL = Regex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
     private val PRIVATE_DOMAIN_SUFFIXES = listOf(".local", ".lan", ".home.arpa", ".ts.net")
+
+    fun unbracketHost(rawHost: String): String {
+        val trimmed = rawHost.trim()
+        return if (trimmed.startsWith('[') && trimmed.endsWith(']') && trimmed.length >= 2) {
+            trimmed.substring(1, trimmed.length - 1)
+        } else {
+            trimmed
+        }
+    }
+
+    fun stripZoneId(rawHost: String): String =
+        unbracketHost(rawHost).substringBefore('%')
+
+    fun extractZoneId(rawHost: String): String? {
+        val unbracketed = unbracketHost(rawHost)
+        val idx = unbracketed.indexOf('%')
+        if (idx < 0) return null
+        return unbracketed.substring(idx + 1).takeIf { it.isNotEmpty() }
+    }
+
+    fun isLoopbackHost(rawHost: String): Boolean {
+        val host = stripZoneId(rawHost)
+        if (host.equals("localhost", ignoreCase = true)) return true
+        val ipv4 = parseIpv4(host)
+        if (ipv4 != null) return ipv4[0] == 127
+        val ipv6 = parseIpv6(host)
+        if (ipv6 != null) return (0..6).all { ipv6[it] == 0 } && ipv6[7] == 1
+        return false
+    }
+
+    fun networkPreferenceForHost(rawHost: String): HostNetworkPreference {
+        val unbracketed = unbracketHost(rawHost)
+        val noZone = unbracketed.substringBefore('%')
+        if (noZone.contains(':')) {
+            val ipv6 = parseIpv6(unbracketed) ?: return HostNetworkPreference.DEFAULT
+            return if (isAllowedIpv6(ipv6)) HostNetworkPreference.LAN_FIRST else HostNetworkPreference.DEFAULT
+        }
+        if (noZone.all { it in '0'..'9' || it == '.' }) {
+            val ipv4 = parseIpv4(noZone) ?: return HostNetworkPreference.DEFAULT
+            return when {
+                ipv4[0] == 100 && ipv4[1] in 64..127 -> HostNetworkPreference.VPN_FIRST
+                isAllowedIpv4(ipv4) -> HostNetworkPreference.LAN_FIRST
+                else -> HostNetworkPreference.DEFAULT
+            }
+        }
+        val lower = noZone.lowercase()
+        return when {
+            lower.endsWith(".ts.net") -> HostNetworkPreference.VPN_FIRST
+            lower == "localhost" || SINGLE_LABEL_HOSTNAME.matches(noZone) -> HostNetworkPreference.LAN_FIRST
+            lower.endsWith(".local") || lower.endsWith(".lan") || lower.endsWith(".home.arpa") ->
+                HostNetworkPreference.LAN_FIRST
+            else -> HostNetworkPreference.DEFAULT
+        }
+    }
 
     fun validateHost(rawHost: String): Result<String> {
         val trimmed = rawHost.trim()
@@ -147,7 +208,11 @@ object LanHostValidator {
     }
 
     private fun parseIpv6(input: String): IntArray? {
-        // Strip optional zone ID (e.g. fe80::1%wlan0)
+        // Strip optional zone ID (e.g. fe80::1%wlan0), rejecting empty or invalid zone IDs
+        if (input.contains('%')) {
+            val zoneId = input.substringAfter('%')
+            if (!ZONE_ID_PATTERN.matches(zoneId)) return null
+        }
         val noZone = input.substringBefore('%')
         if (noZone.isEmpty() || noZone.contains(".")) return null
         val halves = noZone.split("::")

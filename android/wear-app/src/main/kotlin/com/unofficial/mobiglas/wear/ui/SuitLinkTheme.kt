@@ -91,6 +91,43 @@ data class SuitLinkHudTextStyles(
         lineHeight = 9.5.sp,
         letterSpacing = 0.3.sp,
     ),
+    val locationHero: TextStyle = TextStyle(
+        fontFamily = ChakraPetchFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.5.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.45.sp,
+    ),
+    val wingLabel: TextStyle = TextStyle(
+        fontFamily = ChakraPetchFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 7.6.sp,
+        lineHeight = 9.5.sp,
+        letterSpacing = 0.35.sp,
+    ),
+    val wingValue: TextStyle = TextStyle(
+        fontFamily = ChakraPetchFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.5.sp,
+        lineHeight = 13.5.sp,
+        letterSpacing = 0.35.sp,
+        fontFeatureSettings = "tnum",
+    ),
+    val contractTitle: TextStyle = TextStyle(
+        fontFamily = ChakraPetchFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 9.5.sp,
+        lineHeight = 11.5.sp,
+        letterSpacing = 0.35.sp,
+        fontFeatureSettings = "tnum",
+    ),
+    val contractObjective: TextStyle = TextStyle(
+        fontFamily = ChakraPetchFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 8.2.sp,
+        lineHeight = 10.sp,
+        letterSpacing = 0.2.sp,
+    ),
 )
 
 val SuitLinkHudText = SuitLinkHudTextStyles()

@@ -54,6 +54,13 @@ class LanHostValidatorTest {
         assertTrue(LanHostValidator.validateHost("fd00::1234").isSuccess)
         assertTrue(LanHostValidator.validateHost("fc00::1").isSuccess)
         assertTrue(LanHostValidator.validateHost("fe80::1").isSuccess)
+        assertTrue(LanHostValidator.validateHost("fe80::1%wlan0").isSuccess)
+        assertTrue(LanHostValidator.validateHost("fe80::1%3").isSuccess)
+        assertTrue(LanHostValidator.validateHost("[fe80::1%eth0]").isSuccess)
+        assertTrue(LanHostValidator.validateHost("fe80::1%").isFailure)
+        assertTrue(LanHostValidator.validateHost("fe80::1%eth0:2942").isFailure)
+        assertTrue(LanHostValidator.validateHost("fe80::1%wlan 0").isFailure)
+        assertTrue(LanHostValidator.validateHost("fe80::1%eth0/64").isFailure)
         assertTrue(LanHostValidator.validateHost("2001:db8::1").isFailure)
         assertTrue(LanHostValidator.validateHost("2606:4700:4700::1111").isFailure)
     }

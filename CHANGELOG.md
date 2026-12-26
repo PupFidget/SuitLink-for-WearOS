@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Phone Connection Diagnostics & Tests (`android/phone-app/`, `android/shared-protocol/`):** Added a bounded 5 s **Test Connection** probe, redacted `statusDetail` error reporting, `BridgeStatus` / `CAPABILITY_PHONE_BRIDGE_ACTIVE` / `PATH_BRIDGE_STATUS` / `PATH_BRIDGE_PING` Data Layer contracts, and unit tests (`DirectScGrpcTelemetrySourceTest`, `WearBridgeClientTest`, `ProtocolContractTest`, `WearBridgeStateContractTest`).
+- **Debug QA Mock-State Hook (`android/wear-app/src/debug/`):** Extended debug-only `DebugTelemetryReceiver` and `WearTelemetryRepository.applyDebugMockState` to inject both live mock telemetry and explicit `WatchBridgeState` system-message states on standalone emulators.
+
+### Changed
+- **Redesigned Wear OS Location Tab (`android/wear-app/`):** Replaced the boxy Location tab stack with `SuitLinkLocationLayout` using shared C1-smooth `R = 186` curved bezel geometry (`buildFullWidthBezelPodVertices`): full-width curved-shoulder Location Hero Pod with edge-faded `basicMarquee` (`292/450` viewport, `aUEC` omitted), curved-outer-edge Law/Crime wing pods (`12 px` gap), and a curved tapering bottom Contract Pod (`y = 286..356`, `f = 8`).
+- **Dynamic Curved Framing Brackets & System-Message Pod (`android/wear-app/`):** Removed static 12h/6h framing brackets from `SuitLinkBackdrop`, rebuilt `SuitLinkCurvedHeader` and `SuitLinkPilotFooter` as curved arcs with radial brackets that dynamically track text width, and replaced the rectangular `OfflineStatusPod` card with the curved bezel-conforming `SuitLinkSystemStatusPod` (`R = 186`, `y = 148..302`, semantic accents).
+- **Local Working Docs (`.gitignore`):** Added `DESIGN.md` and `EVALUATION.md` to `.gitignore` and untracked `DESIGN.md` from Git (`git rm --cached`, kept locally on disk).
+
+### Fixed
+- **Phone-to-Star-Citizen Direct gRPC Reliability (`android/phone-app/`):** Added IPv4-first resolution, `[preferred, VPN, Default]` network ordering, IPv6 `scope_id` handling, `5 s` connect timeout (`PreResolvedSocketFactory`), `isActive` stop-race guards, `TelemetryBridgeService` sequential `collect` + `ACTION_RELOAD` + shutdown cleanup, API 33+ `POST_NOTIFICATIONS` request, and R8 ProGuard keep rules for gRPC load balancers.
+- **Watch-to-Phone Bridge Detection Flicker (`android/wear-app/`, `android/phone-app/`):** Decoupled phone reachability, bridge-running state, and PC gRPC state (`WatchBridgeState` / `resolveWatchBridgeState`) with startup hydration, ping/reply reconciliation, immediate `DataClient` flushes on `connectionState` changes, and stale-`ACTIVE` prevention.
+
 ## [0.2.0-alpha] - 2026-12-20
 
 > **Work in Progress:** Alpha prerelease migrating to direct Star Citizen 5.0 External gRPC in the Android Phone Companion app. Not recommended for everyday installation or use yet.

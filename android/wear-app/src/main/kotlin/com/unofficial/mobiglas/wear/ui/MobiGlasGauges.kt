@@ -3,41 +3,45 @@ package com.unofficial.mobiglas.wear.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.CurvedAlignment
+import androidx.wear.compose.foundation.CurvedDirection
 import androidx.wear.compose.foundation.CurvedLayout
 import androidx.wear.compose.foundation.CurvedModifier
+import androidx.wear.compose.foundation.curvedComposable
 import androidx.wear.compose.foundation.padding
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
@@ -170,7 +174,8 @@ fun SuitLinkBackdrop(
         }
 
         if (showReticle) {
-            // Reticle ticks (9h & 3h) + 4 framing brackets matching watchface.xml
+            // Horizontal 9h & 3h reticle ticks matching watchface.xml;
+            // 12h & 6h framing brackets are rendered dynamically around curved header/footer text.
             val tickColor = if (isAmbient) palette.reticleTick.copy(alpha = 0.24f) else palette.reticleTick
             val tickOuter = half * (211.5f / 225f)
             val tickInner = half * (195.4f / 225f)
@@ -189,21 +194,6 @@ fun SuitLinkBackdrop(
                 strokeWidth = tickStroke,
                 cap = StrokeCap.Round,
             )
-
-            val bracketAngles = floatArrayOf(330.25f, 29.75f, 150.25f, 210.0f)
-            val bWidth = 1.15.dp.toPx()
-            val bHeight = 5.4.dp.toPx()
-            val bTop = cy - half * (209.5f / 225f)
-            bracketAngles.forEach { angle ->
-                rotate(degrees = angle, pivot = Offset(cx, cy)) {
-                    drawRoundRect(
-                        color = tickColor,
-                        topLeft = Offset(cx - bWidth / 2f, bTop),
-                        size = Size(bWidth, bHeight),
-                        cornerRadius = CornerRadius(bWidth / 2f, bWidth / 2f),
-                    )
-                }
-            }
         }
     }
 }
@@ -318,6 +308,403 @@ fun buildSixPodPath(slot: HudPodSlot, canvasSize: Size): Path {
 }
 
 /**
+ * Shared C1-smooth vertex generator in normalized `450 × 450` space for full-width
+ * bezel-conforming curved pods (Location Hero, Location Contract, and System Status).
+ */
+private fun buildFullWidthBezelPodVertices(
+    yTop: Double,
+    yBot: Double,
+    rOut: Double = 186.0,
+    fillet: Double = 8.0,
+): List<Pair<Double, Double>> {
+    val cx = 225.0
+    val cy = 225.0
+
+    val ycLT = yTop + fillet
+    val xcLT = cx - sqrt((rOut - fillet) * (rOut - fillet) - (cy - ycLT) * (cy - ycLT))
+    val ycLB = yBot - fillet
+    val xcLB = cx - sqrt((rOut - fillet) * (rOut - fillet) - (cy - ycLB) * (cy - ycLB))
+
+    val leftHalf = ArrayList<Pair<Double, Double>>(48)
+
+    fun appendArc(target: MutableList<Pair<Double, Double>>, ccx: Double, ccy: Double, r: Double, aStart: Double, aEnd: Double, steps: Int) {
+        for (i in 0..steps) {
+            val a = aStart + (aEnd - aStart) * (i.toDouble() / steps)
+            target.add((ccx + r * cos(a)) to (ccy + r * sin(a)))
+        }
+    }
+
+    fun shortestDelta(from: Double, to: Double, ccwInScreen: Boolean): Double {
+        var d = to - from
+        while (d > PI) d -= 2.0 * PI
+        while (d < -PI) d += 2.0 * PI
+        if (ccwInScreen && d > 0) d -= 2.0 * PI
+        if (!ccwInScreen && d < 0) d += 2.0 * PI
+        return d
+    }
+
+    // 1. Left-top fillet (-90° -> outer tangent)
+    val aLtStart = -PI / 2.0
+    val aLtEnd = atan2(ycLT - cy, xcLT - cx)
+    appendArc(leftHalf, xcLT, ycLT, fillet, aLtStart, aLtStart + shortestDelta(aLtStart, aLtEnd, ccwInScreen = true), 10)
+
+    // 2. Left outer concentric arc
+    val aOuterEnd = atan2(ycLB - cy, xcLB - cx)
+    appendArc(leftHalf, cx, cy, rOut, aLtEnd, aLtEnd + shortestDelta(aLtEnd, aOuterEnd, ccwInScreen = true), 26)
+
+    // 3. Left-bottom fillet (outer tangent -> +90°)
+    val aLbEnd = PI / 2.0
+    appendArc(leftHalf, xcLB, ycLB, fillet, aOuterEnd, aOuterEnd + shortestDelta(aOuterEnd, aLbEnd, ccwInScreen = true), 10)
+
+    // Mirror left half in reverse order for exact symmetry across x = 225.0
+    val rightHalf = leftHalf.asReversed().map { (px, py) -> (450.0 - px) to py }
+    return ArrayList<Pair<Double, Double>>(leftHalf.size + rightHalf.size).apply {
+        addAll(leftHalf)
+        addAll(rightHalf)
+    }
+}
+
+/**
+ * Computes exact C1-smooth vertex loop in normalized `450 × 450` space for the full-width
+ * top Location Hero Pod (`R_outer = 186.0`, `y = 90..194`, `f = 8.0`).
+ */
+internal fun buildLocationHeroPodVertices(): List<Pair<Double, Double>> =
+    buildFullWidthBezelPodVertices(yTop = 90.0, yBot = 194.0)
+
+/**
+ * Computes exact C1-smooth vertex loop in normalized `450 × 450` space for the bottom
+ * Location Contract Pod (`R_outer = 186.0`, `y = 286..356`, `f = 8.0`).
+ */
+internal fun buildLocationContractPodVertices(): List<Pair<Double, Double>> =
+    buildFullWidthBezelPodVertices(yTop = 286.0, yBot = 356.0)
+
+fun buildLocationContractPodPath(canvasSize: Size): Path =
+    verticesToScaledPath(buildLocationContractPodVertices(), canvasSize)
+
+/**
+ * Computes exact C1-smooth vertex loop in normalized `450 × 450` space for the wide
+ * middle Location wing pods (`R_outer = 186.0`, `y = 204..276`, `xInner = 219.0`, `f = 8.0`).
+ */
+internal fun buildLocationWingPodVertices(isRight: Boolean): List<Pair<Double, Double>> {
+    val cx = 225.0
+    val cy = 225.0
+    val rOut = 186.0
+    val xInner = 219.0
+    val f = 8.0
+    val yTop = 204.0
+    val yBot = 276.0
+
+    val ycOT = yTop + f
+    val xcOT = cx - sqrt((rOut - f) * (rOut - f) - (cy - ycOT) * (cy - ycOT))
+    val ycOB = yBot - f
+    val xcOB = cx - sqrt((rOut - f) * (rOut - f) - (cy - ycOB) * (cy - ycOB))
+    val xcIT = xInner - f
+    val ycIT = yTop + f
+    val xcIB = xInner - f
+    val ycIB = yBot - f
+
+    val pts = ArrayList<Pair<Double, Double>>(64)
+
+    fun appendArc(ccx: Double, ccy: Double, r: Double, aStart: Double, aEnd: Double, steps: Int) {
+        for (i in 0..steps) {
+            val a = aStart + (aEnd - aStart) * (i.toDouble() / steps)
+            pts.add((ccx + r * cos(a)) to (ccy + r * sin(a)))
+        }
+    }
+
+    fun shortestDelta(from: Double, to: Double, ccwInScreen: Boolean): Double {
+        var d = to - from
+        while (d > PI) d -= 2.0 * PI
+        while (d < -PI) d += 2.0 * PI
+        if (ccwInScreen && d > 0) d -= 2.0 * PI
+        if (!ccwInScreen && d < 0) d += 2.0 * PI
+        return d
+    }
+
+    // 1. Outer-top fillet (-90° -> outer radial tangent)
+    val aOtStart = -PI / 2.0
+    val aOtEnd = atan2(ycOT - cy, xcOT - cx)
+    appendArc(xcOT, ycOT, f, aOtStart, aOtStart + shortestDelta(aOtStart, aOtEnd, ccwInScreen = true), 10)
+
+    // 2. Outer concentric arc (handles ±π branch cut across y = 225)
+    val aObStart = atan2(ycOB - cy, xcOB - cx)
+    appendArc(cx, cy, rOut, aOtEnd, aOtEnd + shortestDelta(aOtEnd, aObStart, ccwInScreen = true), 20)
+
+    // 3. Outer-bottom fillet (outer tangent -> +90°)
+    val aObEnd = PI / 2.0
+    appendArc(xcOB, ycOB, f, aObStart, aObStart + shortestDelta(aObStart, aObEnd, ccwInScreen = true), 10)
+
+    // 4. Inner-bottom fillet (+90° -> 0° vertical inner edge)
+    appendArc(xcIB, ycIB, f, PI / 2.0, 0.0, 10)
+
+    // 5. Inner-top fillet (0° vertical inner edge -> -90° top edge)
+    appendArc(xcIT, ycIT, f, 0.0, -PI / 2.0, 10)
+
+    return if (isRight) pts.map { (px, py) -> (450.0 - px) to py } else pts
+}
+
+private fun verticesToScaledPath(verts: List<Pair<Double, Double>>, canvasSize: Size): Path {
+    val scale = minOf(canvasSize.width, canvasSize.height) / 450.0
+    val midX = canvasSize.width / 2.0
+    val midY = canvasSize.height / 2.0
+    val path = Path()
+    verts.forEachIndexed { idx, (px, py) ->
+        val sx = (midX + (px - 225.0) * scale).toFloat()
+        val sy = (midY + (py - 225.0) * scale).toFloat()
+        if (idx == 0) path.moveTo(sx, sy) else path.lineTo(sx, sy)
+    }
+    path.close()
+    return path
+}
+
+fun buildLocationHeroPodPath(canvasSize: Size): Path =
+    verticesToScaledPath(buildLocationHeroPodVertices(), canvasSize)
+
+fun buildLocationWingPodPath(isRight: Boolean, canvasSize: Size): Path =
+    verticesToScaledPath(buildLocationWingPodVertices(isRight), canvasSize)
+
+/**
+ * Spatial Location tab layout matching Stitch `"Suitlink Location Tab (Redesigned)"`:
+ * - Top full-width curved-shoulder Hero Pod (`y = 90..194`) with meta line + scrolling marquee
+ * - Middle wide curved-outer-edge wing pods (`y = 204..276`) for Law/Armistice and CrimeStat
+ * - Bottom rounded Tracked Contract pill (`x = 88..362`, `y = 286..356`)
+ */
+@Composable
+fun SuitLinkLocationLayout(
+    showLocation: Boolean,
+    headerMeta: String,
+    localTitle: String,
+    showLaw: Boolean,
+    lawLabel: String,
+    lawValue: String,
+    lawAccentColor: Color,
+    showCrime: Boolean,
+    crimeValue: String,
+    crimeAccentColor: Color,
+    showContract: Boolean,
+    contractTitle: String?,
+    contractObjective: String?,
+    isAmbient: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalSuitLinkPalette.current
+    val fill = if (isAmbient) Color.Black else palette.podFill
+    val ambientBorder = Color(0xFF3A4A54)
+    val heroBorder = if (isAmbient) ambientBorder else palette.podBorder
+    val lawBorder = if (isAmbient) ambientBorder else lawAccentColor
+    val crimeBorder = if (isAmbient) ambientBorder else crimeAccentColor
+    val contractBorder = if (isAmbient) ambientBorder else palette.podBorder
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val dim = minOf(maxWidth, maxHeight)
+
+        // Draw all curved pod fills/strokes with cached Paths so marquee frames never re-allocate.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val heroPath = if (showLocation) buildLocationHeroPodPath(size) else null
+                    val leftWingPath = if (showLaw) buildLocationWingPodPath(isRight = false, size) else null
+                    val rightWingPath = if (showCrime) buildLocationWingPodPath(isRight = true, size) else null
+                    val contractPath = if (showContract && contractTitle != null) buildLocationContractPodPath(size) else null
+                    val podStroke = Stroke(width = 1.25.dp.toPx(), join = StrokeJoin.Round)
+                    val contractStroke = Stroke(width = 1.15.dp.toPx(), join = StrokeJoin.Round)
+
+                    onDrawBehind {
+                        heroPath?.let { path ->
+                            drawPath(path = path, color = fill)
+                            drawPath(path = path, color = heroBorder, style = podStroke)
+                        }
+                        leftWingPath?.let { path ->
+                            drawPath(path = path, color = fill)
+                            drawPath(path = path, color = lawBorder, style = podStroke)
+                        }
+                        rightWingPath?.let { path ->
+                            drawPath(path = path, color = fill)
+                            drawPath(path = path, color = crimeBorder, style = podStroke)
+                        }
+                        contractPath?.let { path ->
+                            drawPath(path = path, color = fill)
+                            drawPath(path = path, color = contractBorder, style = contractStroke)
+                        }
+                    }
+                },
+        )
+
+        // Row 1: Location Hero Pod text overlays
+        if (showLocation) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = dim * ((116f - 225f) / 450f))
+                    .size(width = dim * (240f / 450f), height = dim * (28f / 450f)),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_complication_location),
+                    contentDescription = null,
+                    tint = if (isAmbient) palette.iconTint.copy(alpha = 0.45f) else palette.iconTint,
+                    modifier = Modifier.size(10.dp),
+                )
+                Text(
+                    text = headerMeta.ifEmpty { "LOCATION" },
+                    style = SuitLinkHudText.podLabel,
+                    color = if (isAmbient) palette.textSecondary.copy(alpha = 0.42f) else palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = dim * ((158f - 225f) / 450f))
+                    .size(width = dim * (292f / 450f), height = dim * (42f / 450f))
+                    .then(
+                        if (!isAmbient) {
+                            Modifier
+                                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(
+                                        brush = Brush.horizontalGradient(
+                                            0.00f to Color.Transparent,
+                                            0.06f to Color.Black,
+                                            0.94f to Color.Black,
+                                            1.00f to Color.Transparent,
+                                        ),
+                                        blendMode = BlendMode.DstIn,
+                                    )
+                                }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                Text(
+                    text = localTitle,
+                    style = SuitLinkHudText.locationHero,
+                    color = if (isAmbient) palette.textHero.copy(alpha = 0.55f) else palette.textHero,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = if (isAmbient) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    modifier = if (!isAmbient) {
+                        Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            initialDelayMillis = 1500,
+                            velocity = 28.dp,
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+            }
+        }
+
+        // Row 2: Wide curved-outer-edge wing pods (Law/Armistice & CrimeStat)
+        if (showLaw) {
+            LocationWingContent(
+                label = lawLabel,
+                value = lawValue,
+                accentColor = lawAccentColor,
+                isAmbient = isAmbient,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(x = dim * ((131f - 225f) / 450f), y = dim * ((240f - 225f) / 450f))
+                    .size(width = dim * (146f / 450f), height = dim * (54f / 450f)),
+            )
+        }
+        if (showCrime) {
+            LocationWingContent(
+                label = "CRIME",
+                value = crimeValue,
+                accentColor = crimeAccentColor,
+                isAmbient = isAmbient,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(x = dim * ((319f - 225f) / 450f), y = dim * ((240f - 225f) / 450f))
+                    .size(width = dim * (146f / 450f), height = dim * (54f / 450f)),
+            )
+        }
+
+        // Row 3: Curved Tracked Contract Pod
+        if (showContract && contractTitle != null) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = dim * ((321f - 225f) / 450f))
+                    .size(width = dim * (250f / 450f), height = dim * (54f / 450f)),
+            ) {
+                Text(
+                    text = contractTitle,
+                    style = SuitLinkHudText.contractTitle,
+                    color = if (isAmbient) palette.textPrimary.copy(alpha = 0.50f) else palette.textPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!contractObjective.isNullOrBlank()) {
+                    Text(
+                        text = contractObjective,
+                        style = SuitLinkHudText.contractObjective,
+                        color = if (isAmbient) palette.accentSecondary.copy(alpha = 0.35f) else palette.accentSecondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = if (isAmbient) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        modifier = if (!isAmbient) {
+                            Modifier.basicMarquee(
+                                iterations = Int.MAX_VALUE,
+                                initialDelayMillis = 1500,
+                                velocity = 24.dp,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationWingContent(
+    label: String,
+    value: String,
+    accentColor: Color,
+    isAmbient: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalSuitLinkPalette.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            style = SuitLinkHudText.wingLabel,
+            color = if (isAmbient) palette.textSecondary.copy(alpha = 0.40f) else palette.textSecondary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = SuitLinkHudText.wingValue,
+            color = if (isAmbient) accentColor.copy(alpha = 0.50f) else accentColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
  * Spatial 2×3 grid rendering 6 exact curved watch-face annular-sector HUD pods
  * (bottom pair visibly more compact along the lower bezel curve).
  */
@@ -415,7 +802,100 @@ fun SuitLinkSixPodGrid(
 }
 
 /**
- * Curved 12 o'clock section header placed between the 330.25° and 29.75° framing brackets.
+ * Computes exact C1-smooth vertex loop in normalized `450 × 450` space for the full-width
+ * curved system-message pod (`R_outer = 186.0`, `y = 148..302`, `f = 8.0`).
+ * Horizontally and vertically symmetric, clearing `9h`/`3h` reticle ticks at `r = 195.4`.
+ */
+internal fun buildSystemStatusPodVertices(): List<Pair<Double, Double>> =
+    buildFullWidthBezelPodVertices(yTop = 148.0, yBot = 302.0)
+
+fun buildSystemStatusPodPath(canvasSize: Size): Path =
+    verticesToScaledPath(buildSystemStatusPodVertices(), canvasSize)
+
+/**
+ * Curved bezel-conforming system-message pod (PHONE OFFLINE, BRIDGE STOPPED,
+ * BRIDGE ACTIVE, AUTH REQUIRED, UPLINK STANDBY, LOADING UNIVERSE).
+ */
+@Composable
+fun SuitLinkSystemStatusPod(
+    headline: String,
+    detail: String,
+    accentColor: Color,
+    isAmbient: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalSuitLinkPalette.current
+    val fill = if (isAmbient) Color.Black else palette.podFill
+    val border = if (isAmbient) Color(0xFF3A4A54) else accentColor
+    val headlineColor = if (isAmbient) palette.textMuted.copy(alpha = 0.55f) else accentColor
+    val detailColor = if (isAmbient) palette.textSecondary.copy(alpha = 0.40f) else palette.textSecondary
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val dim = minOf(maxWidth, maxHeight)
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val podPath = buildSystemStatusPodPath(size)
+                    val podStroke = Stroke(width = 1.25.dp.toPx(), join = StrokeJoin.Round)
+                    onDrawBehind {
+                        drawPath(path = podPath, color = fill)
+                        drawPath(path = podPath, color = border, style = podStroke)
+                    }
+                },
+        )
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(width = dim * (300f / 450f), height = dim * (120f / 450f)),
+        ) {
+            Text(
+                text = headline,
+                style = TextStyle(
+                    fontFamily = ChakraPetchFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
+                    lineHeight = 15.5.sp,
+                    letterSpacing = 0.45.sp,
+                ),
+                color = headlineColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = detail,
+                style = TextStyle(
+                    fontFamily = ChakraPetchFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 9.5.sp,
+                    lineHeight = 12.sp,
+                    letterSpacing = 0.2.sp,
+                ),
+                color = detailColor,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RadialBracketTick(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(width = 1.2.dp, height = 5.5.dp)
+            .background(color = color, shape = RoundedCornerShape(1.dp)),
+    )
+}
+
+/**
+ * Curved 12 o'clock section header with dynamic framing brackets flanking the text.
  */
 @Composable
 fun SuitLinkCurvedHeader(
@@ -430,62 +910,41 @@ fun SuitLinkCurvedHeader(
         isAmbient -> palette.accentSecondary.copy(alpha = 0.35f)
         else -> palette.accentSecondary
     }
-    CurvedLayout(modifier = modifier.fillMaxSize()) {
+    val bracketColor = if (isAmbient) palette.reticleTick.copy(alpha = 0.24f) else palette.reticleTick
+
+    CurvedLayout(
+        anchor = 270f,
+        angularDirection = CurvedDirection.Angular.Clockwise,
+        modifier = modifier.fillMaxSize(),
+    ) {
+        curvedComposable(
+            radialAlignment = CurvedAlignment.Radial.Center,
+            modifier = CurvedModifier.padding(radial = 8.dp),
+        ) {
+            RadialBracketTick(color = bracketColor)
+        }
         curvedText(
             text = title,
             color = color,
             fontFamily = ChakraPetchFontFamily,
             fontWeight = FontWeight.Bold,
             style = SuitLinkHudText.curvedHeader,
+            modifier = CurvedModifier.padding(radial = 8.dp, angular = 4.dp),
+            maxSweepAngle = 68f,
+            overflow = TextOverflow.Ellipsis,
+        )
+        curvedComposable(
+            radialAlignment = CurvedAlignment.Radial.Center,
             modifier = CurvedModifier.padding(radial = 8.dp),
-            maxSweepAngle = 62f,
-            overflow = TextOverflow.Ellipsis,
-        )
+        ) {
+            RadialBracketTick(color = bracketColor)
+        }
     }
 }
 
 /**
- * Compact beveled secondary telemetry pill for Location tab Law & CrimeStat cards.
- */
-@Composable
-fun SuitLinkMiniPill(
-    label: String,
-    value: String,
-    accentColor: Color,
-    isAmbient: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val palette = LocalSuitLinkPalette.current
-    val shape = RoundedCornerShape(8.dp)
-    val bg = if (isAmbient) Color.Black else palette.podFill
-    val border = if (isAmbient) Color(0xFF3A4A54) else accentColor.copy(alpha = 0.78f)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clip(shape)
-            .background(bg, shape)
-            .border(1.dp, border, shape)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = label,
-            style = SuitLinkHudText.miniLabel,
-            color = if (isAmbient) palette.textSecondary.copy(alpha = 0.40f) else palette.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = value,
-            style = SuitLinkHudText.miniValue,
-            color = if (isAmbient) accentColor.copy(alpha = 0.50f) else accentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/**
- * Dynamic pilot status footer matching the watch face bottom slot: `<person icon> <USERNAME> // <STATUS>`.
+ * Curved 6 o'clock pilot status footer matching Stitch (`<bracket> <person> <USERNAME> // <STATUS> <bracket>`).
+ * Brackets move dynamically with text width at any handle length, sitting at `radial = 16.dp` above the pager dots.
  */
 @Composable
 fun SuitLinkPilotFooter(
@@ -497,24 +956,45 @@ fun SuitLinkPilotFooter(
     val palette = LocalSuitLinkPalette.current
     val textColor = if (isAmbient) palette.textMuted.copy(alpha = 0.35f) else palette.textMuted
     val iconColor = if (isAmbient) palette.accent.copy(alpha = 0.35f) else palette.accent
+    val bracketColor = if (isAmbient) palette.reticleTick.copy(alpha = 0.24f) else palette.reticleTick
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
+    CurvedLayout(
+        anchor = 90f,
+        angularDirection = CurvedDirection.Angular.CounterClockwise,
+        modifier = modifier.fillMaxSize(),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_complication_player),
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(9.dp),
-        )
-        Text(
+        curvedComposable(
+            radialAlignment = CurvedAlignment.Radial.Center,
+            modifier = CurvedModifier.padding(radial = 16.dp),
+        ) {
+            RadialBracketTick(color = bracketColor)
+        }
+        curvedComposable(
+            radialAlignment = CurvedAlignment.Radial.Center,
+            modifier = CurvedModifier.padding(radial = 16.dp, angular = 3.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_complication_player),
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(9.dp),
+            )
+        }
+        curvedText(
             text = "$pilotHandle // $statusText",
-            style = SuitLinkHudText.footer,
             color = textColor,
-            maxLines = 1,
+            fontFamily = ChakraPetchFontFamily,
+            fontWeight = FontWeight.Bold,
+            style = SuitLinkHudText.arcGaugeLabel,
+            modifier = CurvedModifier.padding(radial = 16.dp, angular = 2.dp),
+            maxSweepAngle = 86f,
             overflow = TextOverflow.Ellipsis,
         )
+        curvedComposable(
+            radialAlignment = CurvedAlignment.Radial.Center,
+            modifier = CurvedModifier.padding(radial = 16.dp),
+        ) {
+            RadialBracketTick(color = bracketColor)
+        }
     }
 }

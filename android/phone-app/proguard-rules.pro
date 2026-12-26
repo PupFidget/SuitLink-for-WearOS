@@ -22,3 +22,5 @@
 -dontwarn com.google.errorprone.**
 -keep class io.grpc.okhttp.OkHttpChannelProvider { *; }
 -keep class io.grpc.internal.DnsNameResolverProvider { *; }
+-keep class io.grpc.internal.PickFirstLoadBalancerProvider { *; }
+-keep class io.grpc.util.SecretRoundRobinLoadBalancerProvider$Provider { *; }

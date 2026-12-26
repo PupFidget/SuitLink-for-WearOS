@@ -25,6 +25,21 @@ object ProtocolJson {
         return codec.decodeFromString(bytes.decodeToString())
     }
 
+    fun encodeBridgeStatus(status: BridgeStatus): ByteArray {
+        val bytes = codec.encodeToString(status).encodeToByteArray()
+        require(bytes.size <= PlayerTelemetrySnapshot.MAX_WIRE_BYTES) {
+            "Bridge status exceeds 64 KB limit (${bytes.size} bytes)"
+        }
+        return bytes
+    }
+
+    fun decodeBridgeStatus(bytes: ByteArray): BridgeStatus {
+        require(bytes.size <= PlayerTelemetrySnapshot.MAX_WIRE_BYTES) {
+            "Incoming bridge status payload exceeds 64 KB limit (${bytes.size} bytes)"
+        }
+        return codec.decodeFromString(bytes.decodeToString())
+    }
+
     fun encodeConfig(config: MobiGlasConfig): ByteArray =
         codec.encodeToString(config).encodeToByteArray()
 

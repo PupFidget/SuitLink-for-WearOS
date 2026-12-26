@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -48,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,12 +61,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.unofficial.mobiglas.phone.bridge.ConnectionProbeResult
 import com.unofficial.mobiglas.phone.bridge.LanHostValidator
 import com.unofficial.mobiglas.protocol.ConnectionState
 import com.unofficial.mobiglas.protocol.GameConnectionConfig
 import com.unofficial.mobiglas.protocol.MobiGlasConfig
 import com.unofficial.mobiglas.protocol.PlayerTelemetrySnapshot
 import com.unofficial.mobiglas.protocol.ThemePreset
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +82,7 @@ fun PhoneCompanionApp(
     onClearConnection: () -> Unit,
     onToggleBridge: (Boolean) -> Unit,
     onUpdateConfig: ((MobiGlasConfig) -> MobiGlasConfig) -> Unit,
+    onTestConnection: (suspend (GameConnectionConfig) -> ConnectionProbeResult)? = null,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showConnectionDialog by rememberSaveable { mutableStateOf(false) }
@@ -144,6 +150,7 @@ fun PhoneCompanionApp(
                     onOpenConnectionDialog = { showConnectionDialog = true },
                     onClearConnection = onClearConnection,
                     onToggleBridge = onToggleBridge,
+                    onTestConnection = onTestConnection,
                 )
                 1 -> ThemeTab(config = config, onUpdateConfig = onUpdateConfig)
                 2 -> StatsAndAlertsTab(config = config, onUpdateConfig = onUpdateConfig)
@@ -160,6 +167,7 @@ fun PhoneCompanionApp(
                 onSaveConnection(cfg)
                 showConnectionDialog = false
             },
+            onTestConnection = onTestConnection,
         )
     }
 }
@@ -173,7 +181,12 @@ private fun LinkTab(
     onOpenConnectionDialog: () -> Unit,
     onClearConnection: () -> Unit,
     onToggleBridge: (Boolean) -> Unit,
+    onTestConnection: (suspend (GameConnectionConfig) -> ConnectionProbeResult)? = null,
 ) {
+    val scope = rememberCoroutineScope()
+    var isTesting by remember { mutableStateOf(false) }
+    var probeResult by remember(connection) { mutableStateOf<ConnectionProbeResult?>(null) }
+
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
@@ -200,6 +213,15 @@ private fun LinkTab(
                         },
                         color = MaterialTheme.colorScheme.primary,
                     )
+                    if (!snapshot.statusDetail.isNullOrBlank()) {
+                        val isErrorDetail = snapshot.connectionState == ConnectionState.UNAUTHENTICATED ||
+                            (bridgeRunning && snapshot.connectionState == ConnectionState.DISCONNECTED)
+                        Text(
+                            text = snapshot.statusDetail!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isErrorDetail) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text(
                         text = "Paired Wear OS watches reachable: $connectedWatches",
                         style = MaterialTheme.typography.bodyMedium,
@@ -245,8 +267,50 @@ private fun LinkTab(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(onClick = onClearConnection) {
-                            Text("Disconnect PC", color = MaterialTheme.colorScheme.error)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (onTestConnection != null) {
+                                OutlinedButton(
+                                    enabled = !isTesting,
+                                    onClick = {
+                                        isTesting = true
+                                        probeResult = null
+                                        scope.launch {
+                                            probeResult = try {
+                                                onTestConnection(connection)
+                                            } finally {
+                                                isTesting = false
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    Text(if (isTesting) "Testing..." else "Test Connection")
+                                }
+                            }
+                            TextButton(
+                                onClick = {
+                                    probeResult = null
+                                    onClearConnection()
+                                },
+                            ) {
+                                Text("Disconnect PC", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        if (isTesting) {
+                            Text(
+                                text = "Probing Star Citizen telemetry endpoint...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        probeResult?.let { result ->
+                            Text(
+                                text = result.detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (result.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            )
                         }
                     }
                 }
@@ -536,18 +600,25 @@ private fun GameConnectionDialog(
     initial: GameConnectionConfig?,
     onDismiss: () -> Unit,
     onSave: (GameConnectionConfig) -> Unit,
+    onTestConnection: (suspend (GameConnectionConfig) -> ConnectionProbeResult)? = null,
 ) {
+    val scope = rememberCoroutineScope()
     var host by remember { mutableStateOf(initial?.host.orEmpty()) }
     var port by remember { mutableStateOf((initial?.port ?: GameConnectionConfig.DEFAULT_SC_GRPC_PORT).toString()) }
     var passphrase by remember { mutableStateOf(initial?.passphrase.orEmpty()) }
     var showPassphrase by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var isTesting by remember { mutableStateOf(false) }
+    var probeResult by remember { mutableStateOf<ConnectionProbeResult?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Connect to Star Citizen PC") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     "Set Game Telemetry = Yes, Local Services Access = External, and Game Telemetry Actions = No in Star Citizen.",
                     style = MaterialTheme.typography.bodySmall,
@@ -558,6 +629,7 @@ private fun GameConnectionDialog(
                     onValueChange = {
                         host = it
                         errorText = null
+                        probeResult = null
                     },
                     label = { Text("Gaming PC LAN IP or Hostname") },
                     placeholder = { Text("192.168.1.50") },
@@ -568,6 +640,7 @@ private fun GameConnectionDialog(
                     onValueChange = {
                         port = it
                         errorText = null
+                        probeResult = null
                     },
                     label = { Text("Port (default 2942)") },
                     singleLine = true,
@@ -577,6 +650,7 @@ private fun GameConnectionDialog(
                     onValueChange = {
                         passphrase = it
                         errorText = null
+                        probeResult = null
                     },
                     label = { Text("Game Telemetry Passphrase") },
                     singleLine = true,
@@ -590,6 +664,51 @@ private fun GameConnectionDialog(
                         }
                     },
                 )
+                if (onTestConnection != null) {
+                    OutlinedButton(
+                        enabled = !isTesting,
+                        onClick = {
+                            val parsedPort = port.trim().toIntOrNull()
+                            if (parsedPort == null) {
+                                errorText = "Enter a valid port number (1024–65535)."
+                                return@OutlinedButton
+                            }
+                            val candidate = GameConnectionConfig(host = host, port = parsedPort, passphrase = passphrase)
+                            LanHostValidator.validateConfig(candidate)
+                                .onSuccess { valid ->
+                                    errorText = null
+                                    probeResult = null
+                                    isTesting = true
+                                    scope.launch {
+                                        probeResult = try {
+                                            onTestConnection(valid)
+                                        } finally {
+                                            isTesting = false
+                                        }
+                                    }
+                                }
+                                .onFailure { err ->
+                                    errorText = err.message
+                                }
+                        },
+                    ) {
+                        Text(if (isTesting) "Testing..." else "Test Connection")
+                    }
+                }
+                if (isTesting) {
+                    Text(
+                        text = "Probing Star Citizen telemetry endpoint...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                probeResult?.let { result ->
+                    Text(
+                        text = result.detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (result.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (errorText != null) {
                     Text(errorText!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }

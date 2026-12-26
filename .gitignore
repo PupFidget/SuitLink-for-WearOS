@@ -4,6 +4,8 @@ skills-lock.json
 docs/reference/
 docs/style-reference/
 TODO.md
+DESIGN.md
+EVALUATION.md
 
 # Secrets, local configs & telemetry captures
 .env

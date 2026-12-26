@@ -102,6 +102,9 @@ data class PlayerTelemetrySnapshot(
     // Discrete player lifecycle event
     val lifeEvent: LifeEventType = LifeEventType.NONE,
     val lifeEventSequence: Long = 0L,
+
+    // Redacted connection/bridge diagnostic detail (never contains secrets, player names, UEC, or file paths)
+    val statusDetail: String? = null,
 ) {
     val isLiveInGame: Boolean
         get() = connectionState == ConnectionState.ACTIVE || connectionState == ConnectionState.INCAPACITATED
@@ -204,11 +207,24 @@ data class GameConnectionConfig(
     }
 }
 
+@Serializable
+data class BridgeStatus(
+    val schemaVersion: Int = 1,
+    val bridgeRunning: Boolean = false,
+    val pcConfigured: Boolean = false,
+    val pcConnectionState: ConnectionState = ConnectionState.DISCONNECTED,
+    val statusDetail: String? = null,
+    val updatedAtUnixMs: Long = 0L,
+)
+
 object DataLayerPaths {
     const val CAPABILITY_WEAR_HUD = "mobiglas_wear_hud"
     const val CAPABILITY_PHONE_BRIDGE = "mobiglas_phone_bridge"
+    const val CAPABILITY_PHONE_BRIDGE_ACTIVE = "mobiglas_phone_bridge_active"
     const val PATH_TELEMETRY_LIVE = "/mobiglas/telemetry/live"
     const val PATH_TELEMETRY_SNAPSHOT = "/mobiglas/telemetry/snapshot"
+    const val PATH_BRIDGE_STATUS = "/mobiglas/bridge/status"
+    const val PATH_BRIDGE_PING = "/mobiglas/bridge/ping"
     const val PATH_CONFIG_SYNC = "/mobiglas/config/v1"
     const val KEY_PAYLOAD_JSON = "payload_json"
     const val KEY_UPDATED_AT = "updated_at_ms"
