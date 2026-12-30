@@ -1,0 +1,8 @@
+<svg id="svg-wear-launcher" viewBox="0 0 108 108" width="108" height="108" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="54" cy="54" r="53" fill="#000000" />
+  <circle cx="54" cy="54" r="34.5" fill="#051018" stroke="#274551" stroke-width="1.4" />
+  <path d="M 59.35 26.50 A 28 28 0 0 1 81.50 48.65 M 81.50 59.35 A 28 28 0 0 1 59.35 81.50 M 48.65 81.50 A 28 28 0 0 1 26.50 59.35 M 26.50 48.65 A 28 28 0 0 1 48.65 26.50" fill="none" stroke="#67D4E8" stroke-width="3.8" stroke-linecap="butt" />
+  <path d="M 58.20 32.39 A 22 22 0 0 1 75.61 49.80 M 75.61 58.20 A 22 22 0 0 1 58.20 75.61 M 49.80 75.61 A 22 22 0 0 1 32.39 58.20 M 32.39 49.80 A 22 22 0 0 1 49.80 32.39" fill="none" stroke="#B0D0E0" stroke-width="1.1" stroke-linecap="butt" />
+  <path d="M 23 54 H 35.5 M 72.5 54 H 85" fill="none" stroke="#B0D0E0" stroke-width="1.3" stroke-linecap="butt" />
+  <path d="M 43.65 44.5 L 50.85 44.5 L 53.25 46.9 L 53.25 49.8 L 49.65 49.8 L 49.65 48.1 L 44.85 48.1 L 44.85 52.2 L 50.85 52.2 L 53.25 54.6 L 53.25 61.1 L 50.85 63.5 L 43.65 63.5 L 41.25 61.1 L 41.25 58.2 L 44.85 58.2 L 44.85 59.9 L 49.65 59.9 L 49.65 55.8 L 43.65 55.8 L 41.25 53.4 L 41.25 46.9 Z M 55.75 44.5 L 59.35 44.5 L 59.35 59.9 L 66.75 59.9 L 66.75 63.5 L 58.15 63.5 L 55.75 61.1 Z" fill="#EBF8FF" />
+</svg>

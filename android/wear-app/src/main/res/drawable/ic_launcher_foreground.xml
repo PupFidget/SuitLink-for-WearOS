@@ -4,52 +4,37 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Original Classic Cyan HUD reticle emblem strictly within 66% safe circle (26..82) -->
-    <!-- Outer segmented bezel arcs -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M34,34 A28,28 0 0,1 74,34"
-        android:strokeColor="#67D4E8"
-        android:strokeLineCap="round"
-        android:strokeWidth="3.2" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M74,74 A28,28 0 0,1 34,74"
-        android:strokeColor="#67D4E8"
-        android:strokeLineCap="round"
-        android:strokeWidth="3.2" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M28,44 A28,28 0 0,0 28,64"
-        android:strokeColor="#B0D0E0"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.4" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M80,44 A28,28 0 0,1 80,64"
-        android:strokeColor="#B0D0E0"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.4" />
-    <!-- Cardinal reticle ticks -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,23 L54,29 M54,79 L54,85 M23,54 L29,54 M79,54 L85,54"
-        android:strokeColor="#B0D0E0"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.2" />
-    <!-- Inner tactical diamond pod -->
-    <path
-        android:fillColor="#0F2A3A"
-        android:pathData="M54,35 L73,54 L54,73 L35,54 Z"
-        android:strokeColor="#67D4E8"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.2" />
-    <!-- Central bio-telemetry pulse trace -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M41,54 L47,54 L50,45 L54,63 L58,42 L61,54 L67,54"
-        android:strokeColor="#EBF8FF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2.6" />
+    <!-- Scaled 0.9318 around (54,54): outer disc (34.5 + 0.7) * 0.9318 = 32.80dp -> diameter 65.60dp <= 66dp -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.9318"
+        android:scaleY="0.9318">
+        <path
+            android:fillColor="#FF051018"
+            android:pathData="M 54,19.5 A 34.5,34.5 0 1,0 54,88.5 A 34.5,34.5 0 1,0 54,19.5 Z"
+            android:strokeColor="#FF274551"
+            android:strokeWidth="1.4" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M 59.35,26.50 A 28,28 0 0,1 81.50,48.65 M 81.50,59.35 A 28,28 0 0,1 59.35,81.50 M 48.65,81.50 A 28,28 0 0,1 26.50,59.35 M 26.50,48.65 A 28,28 0 0,1 48.65,26.50"
+            android:strokeColor="#FF67D4E8"
+            android:strokeLineCap="butt"
+            android:strokeWidth="3.8" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M 58.20,32.39 A 22,22 0 0,1 75.61,49.80 M 75.61,58.20 A 22,22 0 0,1 58.20,75.61 M 49.80,75.61 A 22,22 0 0,1 32.39,58.20 M 32.39,49.80 A 22,22 0 0,1 49.80,32.39"
+            android:strokeColor="#FFB0D0E0"
+            android:strokeLineCap="butt"
+            android:strokeWidth="1.1" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M 23,54 H 35.5 M 72.5,54 H 85"
+            android:strokeColor="#FFB0D0E0"
+            android:strokeLineCap="butt"
+            android:strokeWidth="1.3" />
+        <path
+            android:fillColor="#FFEBF8FF"
+            android:pathData="M 43.65 44.5 L 50.85 44.5 L 53.25 46.9 L 53.25 49.8 L 49.65 49.8 L 49.65 48.1 L 44.85 48.1 L 44.85 52.2 L 50.85 52.2 L 53.25 54.6 L 53.25 61.1 L 50.85 63.5 L 43.65 63.5 L 41.25 61.1 L 41.25 58.2 L 44.85 58.2 L 44.85 59.9 L 49.65 59.9 L 49.65 55.8 L 43.65 55.8 L 41.25 53.4 L 41.25 46.9 Z M 55.75 44.5 L 59.35 44.5 L 59.35 59.9 L 66.75 59.9 L 66.75 63.5 L 58.15 63.5 L 55.75 61.1 Z" />
+    </group>
 </vector>

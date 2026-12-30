@@ -4,31 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer dual HUD bezel arcs -->
+    <!-- Pure #FFFFFFFF Material You monochrome silhouette on transparent (diameter 59.0dp <= 66dp) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M41,31.5 A26,26 0 0,0 41,76.5"
+        android:pathData="M 59.06,27.99 A 26.5,26.5 0 0,1 80.01,48.94 M 80.01,59.06 A 26.5,26.5 0 0,1 59.06,80.01 M 48.94,80.01 A 26.5,26.5 0 0,1 27.99,59.06 M 27.99,48.94 A 26.5,26.5 0 0,1 48.94,27.99"
         android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.5" />
+        android:strokeLineCap="butt"
+        android:strokeWidth="3.6" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M67,31.5 A26,26 0 0,1 67,76.5"
+        android:pathData="M 24.5,54 H 36 M 72,54 H 83.5"
         android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.5" />
-    <!-- Inner tactical ring -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M54,37.5 A16.5,16.5 0 1,0 54,70.5 A16.5,16.5 0 1,0 54,37.5 Z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2" />
-    <!-- Cardinal reticle brackets -->
+        android:strokeLineCap="butt"
+        android:strokeWidth="1.8" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M52.5,24 H55.5 V34 H52.5 Z M52.5,74 H55.5 V84 H52.5 Z M24,52.5 H34 V55.5 H24 Z M74,52.5 H84 V55.5 H74 Z" />
-    <!-- Center telemetry pulse diamond -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,46 L62,54 L54,62 L46,54 Z" />
+        android:pathData="M 43.65 44.5 L 50.85 44.5 L 53.25 46.9 L 53.25 49.8 L 49.65 49.8 L 49.65 48.1 L 44.85 48.1 L 44.85 52.2 L 50.85 52.2 L 53.25 54.6 L 53.25 61.1 L 50.85 63.5 L 43.65 63.5 L 41.25 61.1 L 41.25 58.2 L 44.85 58.2 L 44.85 59.9 L 49.65 59.9 L 49.65 55.8 L 43.65 55.8 L 41.25 53.4 L 41.25 46.9 Z M 55.75 44.5 L 59.35 44.5 L 59.35 59.9 L 66.75 59.9 L 66.75 63.5 L 58.15 63.5 L 55.75 61.1 Z" />
 </vector>
