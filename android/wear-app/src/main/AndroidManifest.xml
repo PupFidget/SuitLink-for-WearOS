@@ -6,8 +6,14 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Strictly no INTERNET permission needed: watch talks only via Wear OS Data Layer API -->
+    <queries>
+        <package android:name="space.suitlink.wear.watchface" />
+    </queries>
+
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -19,7 +25,9 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:taskAffinity="">
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SuitLink.Wear.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -34,28 +42,28 @@
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/mobiglas/"
+                    android:pathPrefix="/suitlink/"
                     android:scheme="wear" />
             </intent-filter>
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/mobiglas/"
+                    android:pathPrefix="/suitlink/"
                     android:scheme="wear" />
             </intent-filter>
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.CAPABILITY_CHANGED" />
                 <data
                     android:host="*"
-                    android:pathPrefix="/mobiglas_phone_bridge"
+                    android:pathPrefix="/suitlink_phone_bridge"
                     android:scheme="wear" />
             </intent-filter>
         </service>
 
         <!-- Modern Glance Wear OS Widget (Wear OS 7+ partial-height & deduplicated with legacy tile) -->
         <service
-            android:name=".widget.MobiGlasWearWidgetService"
+            android:name=".widget.SuitLinkWearWidgetService"
             android:exported="true"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
@@ -63,12 +71,12 @@
             </intent-filter>
             <meta-data
                 android:name="androidx.glance.wear.widget.provider"
-                android:resource="@xml/mobiglas_widget_info" />
+                android:resource="@xml/suitlink_widget_info" />
         </service>
 
         <!-- Wear OS 5/6 coexistence fallback TileService -->
         <service
-            android:name=".widget.MobiGlasLegacyTileService"
+            android:name=".widget.SuitLinkLegacyTileService"
             android:exported="true"
             android:label="@string/widget_label"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
@@ -77,7 +85,7 @@
             </intent-filter>
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
-                android:resource="@drawable/mobiglas_tile_preview" />
+                android:resource="@drawable/suitlink_tile_preview" />
         </service>
 
         <!-- Watch Face Complication Data Source Providers -->
@@ -126,7 +134,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="SHORT_TEXT" />
+                android:value="RANGED_VALUE,SHORT_TEXT" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
                 android:value="0" />

@@ -8,10 +8,26 @@
     <UserConfigurations>
         <ColorConfiguration id="theme_color" displayName="config_theme_label" defaultValue="classic_cyan">
             <ColorOption id="classic_cyan" displayName="theme_classic_cyan" colors="#67D4E8 #B0D0E0 #274551 #0F2A3A #EBF8FF" />
-            <ColorOption id="microtech_frost" displayName="theme_microtech_frost" colors="#BAE6FD #D4EEFC #1A314C #112238 #F2FAFF" />
-            <ColorOption id="drake_amber" displayName="theme_drake_amber" colors="#FF9500 #F5C77A #3D280C #291A07 #FFF3DE" />
-            <ColorOption id="aegis_crimson" displayName="theme_aegis_crimson" colors="#F87171 #F5B0B6 #3D1418 #2B0C10 #FFECEE" />
             <ColorOption id="medic_emerald" displayName="theme_medic_emerald" colors="#10B981 #8AE6C6 #0F382B #09241B #E8FFF6" />
+            <ColorOption id="glacier_frost" displayName="theme_glacier_frost" colors="#BAE6FD #D4EEFC #1A314C #112238 #F2FAFF" />
+            <ColorOption id="salvage_amber" displayName="theme_salvage_amber" colors="#FF9B0A #F5C77A #3D280C #261807 #FFF3DE" />
+            <ColorOption id="tactical_crimson" displayName="theme_tactical_crimson" colors="#F25C68 #C4D2E0 #40151C #260C12 #FFECEE" />
+            <ColorOption id="armored_olive" displayName="theme_armored_olive" colors="#A8BD5E #D4CCA0 #2D361B #1A2011 #F4F7E6" />
+            <ColorOption id="foundry_orange" displayName="theme_foundry_orange" colors="#FF731F #D4D6DC #3D2415 #1C2026 #FFF4EC" />
+            <ColorOption id="aero_cobalt" displayName="theme_aero_cobalt" colors="#3A9CFF #D4E6FF #163259 #0D1E3A #EFF7FF" />
+            <ColorOption id="orbital_indigo" displayName="theme_orbital_indigo" colors="#8F8CFF #CCD4EC #222552 #141630 #F0F2FF" />
+            <ColorOption id="atelier_platinum" displayName="theme_atelier_platinum" colors="#E8E1D3 #A9C5E3 #283345 #161D2B #FAFBFD" />
+            <ColorOption id="redline_magenta" displayName="theme_redline_magenta" colors="#FF3878 #DCE4F0 #47172C #1C1E2B #FFF0F5" />
+            <ColorOption id="amethyst_lattice" displayName="theme_amethyst_lattice" colors="#D178FF #DFC4F7 #412066 #27143D #F8F0FF" />
+            <ColorOption id="gilded_carapace" displayName="theme_gilded_carapace" colors="#ECC154 #B7DCD6 #163B40 #0D262B #FBF5E4" />
+            <ColorOption id="carbon_teal" displayName="theme_carbon_teal" colors="#28E0CA #D4EAE8 #133836 #0D1B1C #EBFFFC" />
+            <ColorOption id="quarry_yellow" displayName="theme_quarry_yellow" colors="#F5D41E #DDD8B8 #383412 #1C1B10 #FFFCE8" />
+            <ColorOption id="coyote_sand" displayName="theme_coyote_sand" colors="#CDB68A #D2C6B2 #383022 #201B13 #FAF5EC" />
+            <ColorOption id="haulage_alloy" displayName="theme_haulage_alloy" colors="#89ACC2 #C7D5DF #273742 #1A242C #EEF5FA" />
+            <ColorOption id="touring_copper" displayName="theme_touring_copper" colors="#F2B679 #F5DFC2 #571E2C #36131C #FFF5EC" />
+            <ColorOption id="kinetic_jade" displayName="theme_kinetic_jade" colors="#62F06C #B8EBBE #143D19 #0E2612 #EBFFED" />
+            <ColorOption id="obsidian_bronze" displayName="theme_obsidian_bronze" colors="#D6894D #B6C7BD #2A3B36 #16201E #FBF2E9" />
+            <ColorOption id="crimson_ash" displayName="theme_crimson_ash" colors="#EE3E32 #D0C0AC #4A1B18 #2A1817 #FBF1EA" />
         </ColorConfiguration>
     </UserConfigurations>
 
@@ -81,7 +97,7 @@
 
         <!-- Invisible tap target over the 12 o'clock SUITLINK // PHYSICAL STATUS header launching SuitLink HUD -->
         <PartDraw x="135" y="0" width="180" height="64">
-            <Launch target="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.MainActivity" />
+            <Launch target="space.suitlink.wear/space.suitlink.wear.MainActivity" />
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Rectangle x="0" y="0" width="180" height="64">
                 <Fill color="#00000000" />
@@ -180,7 +196,7 @@
             x="0" y="0" width="450" height="450"
             supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.BloodOxygenComplicationService"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.BloodOxygenComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="WATCH_BATTERY"
                 defaultSystemProviderType="RANGED_VALUE" />
@@ -255,7 +271,7 @@
             x="0" y="0" width="450" height="450"
             supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HydrationComplicationService"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.HydrationComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="STEP_COUNT"
                 defaultSystemProviderType="SHORT_TEXT" />
@@ -330,7 +346,7 @@
             x="0" y="0" width="450" height="450"
             supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.NutritionComplicationService"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.NutritionComplicationService"
                 primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="STEP_COUNT"
                 defaultSystemProviderType="SHORT_TEXT" />
@@ -405,24 +421,95 @@
             x="0" y="0" width="450" height="450"
             supportedTypes="LONG_TEXT SHORT_TEXT EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.PlayerStatusComplicationService"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.PlayerStatusComplicationService"
                 primaryProviderType="LONG_TEXT"
                 defaultSystemProvider="DATE"
                 defaultSystemProviderType="SHORT_TEXT" />
-            <BoundingArc centerX="225" centerY="225" width="432" height="432" thickness="92" isRoundEdge="TRUE" startAngle="144" endAngle="210" direction="CLOCKWISE" />
+            <BoundingArc centerX="225" centerY="225" width="432" height="432" thickness="120" isRoundEdge="TRUE" startAngle="150" endAngle="210" direction="CLOCKWISE" />
             <Complication type="LONG_TEXT">
-                <PartImage x="216" y="352" width="18" height="18" tintColor="[CONFIGURATION.theme_color.0]">
-                    <Variant mode="AMBIENT" target="alpha" value="0" />
-                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                </PartImage>
-                <PartText x="0" y="0" width="450" height="450">
-                    <Variant mode="AMBIENT" target="alpha" value="0" />
-                    <TextCircular centerX="225" centerY="225" width="344" height="344" startAngle="218" endAngle="142" direction="COUNTER_CLOCKWISE" align="CENTER">
-                        <Font family="chakra_petch_bold" size="15.5" color="[CONFIGURATION.theme_color.1]">
-                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                        </Font>
-                    </TextCircular>
-                </PartText>
+                <Condition>
+                    <Expressions>
+                        <Expression name="hasTitleMarquee"><![CDATA[textLength([COMPLICATION.TITLE]) > 0 && textLength([COMPLICATION.TEXT]) > 25]]></Expression>
+                        <Expression name="hasTitleStatic"><![CDATA[textLength([COMPLICATION.TITLE]) > 0]]></Expression>
+                        <Expression name="noTitleMarquee"><![CDATA[textLength([COMPLICATION.TEXT]) > 25]]></Expression>
+                    </Expressions>
+                    <Compare expression="hasTitleMarquee">
+                        <PartImage x="217" y="336" width="16" height="16" tintColor="[CONFIGURATION.theme_color.0]">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <TextCircular centerX="225" centerY="225" width="304" height="304" startAngle="206" endAngle="154" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="chakra_petch_bold" size="10.5" color="[CONFIGURATION.theme_color.0]">
+                                    <Upper>
+                                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                    </Upper>
+                                </Font>
+                            </TextCircular>
+                        </PartText>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <TextCircular centerX="225" centerY="225" width="344" height="344" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="chakra_petch_bold" size="11.0" color="[CONFIGURATION.theme_color.4]">
+                                    <Template>%s<Parameter expression="subText([COMPLICATION.TEXT], (((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &lt; 0) ? 0 : ((((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &gt; (textLength([COMPLICATION.TEXT]) - 22)) ? (textLength([COMPLICATION.TEXT]) - 22) : ((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4)), ((((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &lt; 0) ? 0 : ((((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &gt; (textLength([COMPLICATION.TEXT]) - 22)) ? (textLength([COMPLICATION.TEXT]) - 22) : ((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4))) + 22)" /></Template>
+                                </Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="hasTitleStatic">
+                        <PartImage x="217" y="336" width="16" height="16" tintColor="[CONFIGURATION.theme_color.0]">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <TextCircular centerX="225" centerY="225" width="304" height="304" startAngle="206" endAngle="154" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="chakra_petch_bold" size="10.5" color="[CONFIGURATION.theme_color.0]">
+                                    <Upper>
+                                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                    </Upper>
+                                </Font>
+                            </TextCircular>
+                        </PartText>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <TextCircular centerX="225" centerY="225" width="344" height="344" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="chakra_petch_bold" size="11.0" color="[CONFIGURATION.theme_color.4]">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Compare expression="noTitleMarquee">
+                        <PartImage x="216" y="352" width="18" height="18" tintColor="[CONFIGURATION.theme_color.0]">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <TextCircular centerX="225" centerY="225" width="344" height="344" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="chakra_petch_bold" size="11.0" color="[CONFIGURATION.theme_color.1]">
+                                    <Template>%s<Parameter expression="subText([COMPLICATION.TEXT], (((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &lt; 0) ? 0 : ((((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &gt; (textLength([COMPLICATION.TEXT]) - 22)) ? (textLength([COMPLICATION.TEXT]) - 22) : ((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4)), ((((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &lt; 0) ? 0 : ((((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4) &gt; (textLength([COMPLICATION.TEXT]) - 22)) ? (textLength([COMPLICATION.TEXT]) - 22) : ((floor([SECOND_MILLISECOND] * 2.0) - floor(floor([SECOND_MILLISECOND] * 2.0) / (textLength([COMPLICATION.TEXT]) - 14)) * (textLength([COMPLICATION.TEXT]) - 14)) - 4))) + 22)" /></Template>
+                                </Font>
+                            </TextCircular>
+                        </PartText>
+                    </Compare>
+                    <Default>
+                        <PartImage x="216" y="352" width="18" height="18" tintColor="[CONFIGURATION.theme_color.0]">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <PartText x="0" y="0" width="450" height="450">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <TextCircular centerX="225" centerY="225" width="344" height="344" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                                <Font family="chakra_petch_bold" size="11.0" color="[CONFIGURATION.theme_color.1]">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </TextCircular>
+                        </PartText>
+                    </Default>
+                </Condition>
             </Complication>
             <Complication type="SHORT_TEXT">
                 <PartImage x="216" y="352" width="18" height="18" tintColor="[CONFIGURATION.theme_color.0]">
@@ -431,8 +518,8 @@
                 </PartImage>
                 <PartText x="0" y="0" width="450" height="450">
                     <Variant mode="AMBIENT" target="alpha" value="0" />
-                    <TextCircular centerX="225" centerY="225" width="344" height="344" startAngle="218" endAngle="142" direction="COUNTER_CLOCKWISE" align="CENTER">
-                        <Font family="chakra_petch_bold" size="15.5" color="[CONFIGURATION.theme_color.1]">
+                    <TextCircular centerX="225" centerY="225" width="344" height="344" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+                        <Font family="chakra_petch_bold" size="11.0" color="[CONFIGURATION.theme_color.1]">
                             <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                         </Font>
                     </TextCircular>
@@ -446,9 +533,9 @@
             name="slot_5_name"
             displayName="slot_5_name"
             x="42" y="153" width="96" height="68"
-            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HealthComplicationService"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.HealthComplicationService"
                 primaryProviderType="SHORT_TEXT"
                 defaultSystemProvider="WATCH_BATTERY"
                 defaultSystemProviderType="SHORT_TEXT" />
@@ -462,11 +549,11 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_upper_left_border" />
                 </PartImage>
-                <PartImage x="30" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                <PartImage x="33" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
                     <Variant mode="AMBIENT" target="alpha" value="85" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                 </PartImage>
-                <PartText x="8" y="38" width="72" height="24">
+                <PartText x="5" y="38" width="70" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="17" color="[CONFIGURATION.theme_color.4]">
@@ -484,11 +571,119 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_upper_left_border" />
                 </PartImage>
-                <PartImage x="30" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
-                    <Variant mode="AMBIENT" target="alpha" value="85" />
-                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                </PartImage>
-                <PartText x="8" y="38" width="72" height="24">
+                <Condition>
+                    <Expressions>
+                        <Expression name="isHrLive"><![CDATA[[COMPLICATION.TITLE] == "HR" && [COMPLICATION.RANGED_VALUE_VALUE] > 0]]></Expression>
+                    </Expressions>
+                    <Compare expression="isHrLive">
+                        <PartImage x="33" y="10" width="28" height="28" alpha="0" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <Group name="ekg_slot_5" x="31" y="15" width="32" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <PartDraw x="0" y="0" width="32" height="24" alpha="68">
+                                <Line startX="2.0" startY="12.5" endX="8.44" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="8.44" startY="12.5" endX="11.52" endY="6.8"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="11.52" startY="6.8" endX="16.0" endY="19.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="16.0" startY="19.0" endX="20.48" endY="5.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="20.48" startY="5.0" endX="23.56" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="23.56" startY="12.5" endX="30.0" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="2.00" startY="12.50" endX="5.22" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="5.22" startY="12.50" endX="8.44" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="8.44" startY="12.50" endX="9.98" endY="9.65"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="9.98" startY="9.65" endX="11.52" endY="6.80"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="11.52" startY="6.80" endX="13.76" endY="12.90"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="13.76" startY="12.90" endX="16.00" endY="19.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="16.00" startY="19.00" endX="18.24" endY="12.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="18.24" startY="12.00" endX="20.48" endY="5.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="20.48" startY="5.00" endX="22.02" endY="8.75"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="22.02" startY="8.75" endX="23.56" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="23.56" startY="12.50" endX="26.78" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="26.78" startY="12.50" endX="30.00" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="10" width="4" height="4">
+                                <Transform target="alpha" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.20 || fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &gt; 0.84) ? 0 : 255" />
+                                <Transform target="x" value="fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) * 28.0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Transform target="y" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.23) ? 10.5 : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.34) ? (10.5 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.23) / 0.11) * 5.7) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.50) ? (4.8 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.34) / 0.16) * 12.2) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.66) ? (17.0 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.50) / 0.16) * 14.0) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.77) ? (3.0 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.66) / 0.11) * 7.5) : 10.5))))">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Ellipse x="0" y="0" width="4" height="4">
+                                    <Fill color="[CONFIGURATION.theme_color.4]" />
+                                </Ellipse>
+                            </PartDraw>
+                        </Group>
+                    </Compare>
+                    <Default>
+                        <PartImage x="33" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                    </Default>
+                </Condition>
+                <PartText x="5" y="38" width="70" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="17" color="[CONFIGURATION.theme_color.4]">
@@ -506,7 +701,7 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_upper_left_border" />
                 </PartImage>
-                <PartText x="8" y="23" width="72" height="24">
+                <PartText x="10" y="23" width="68" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="17" color="[CONFIGURATION.theme_color.4]">
@@ -523,9 +718,9 @@
             name="slot_6_name"
             displayName="slot_6_name"
             x="312" y="153" width="96" height="68"
-            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HydrationComplicationService"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.HydrationComplicationService"
                 primaryProviderType="SHORT_TEXT"
                 defaultSystemProvider="STEP_COUNT"
                 defaultSystemProviderType="SHORT_TEXT" />
@@ -539,11 +734,11 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_upper_right_border" />
                 </PartImage>
-                <PartImage x="38" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                <PartImage x="34" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
                     <Variant mode="AMBIENT" target="alpha" value="85" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                 </PartImage>
-                <PartText x="8" y="38" width="77" height="24">
+                <PartText x="20" y="38" width="70" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="17" color="[CONFIGURATION.theme_color.4]">
@@ -561,11 +756,119 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_upper_right_border" />
                 </PartImage>
-                <PartImage x="38" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
-                    <Variant mode="AMBIENT" target="alpha" value="85" />
-                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                </PartImage>
-                <PartText x="8" y="38" width="77" height="24">
+                <Condition>
+                    <Expressions>
+                        <Expression name="isHrLive"><![CDATA[[COMPLICATION.TITLE] == "HR" && [COMPLICATION.RANGED_VALUE_VALUE] > 0]]></Expression>
+                    </Expressions>
+                    <Compare expression="isHrLive">
+                        <PartImage x="34" y="10" width="28" height="28" alpha="0" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <Group name="ekg_slot_6" x="32" y="15" width="32" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <PartDraw x="0" y="0" width="32" height="24" alpha="68">
+                                <Line startX="2.0" startY="12.5" endX="8.44" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="8.44" startY="12.5" endX="11.52" endY="6.8"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="11.52" startY="6.8" endX="16.0" endY="19.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="16.0" startY="19.0" endX="20.48" endY="5.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="20.48" startY="5.0" endX="23.56" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="23.56" startY="12.5" endX="30.0" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="2.00" startY="12.50" endX="5.22" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="5.22" startY="12.50" endX="8.44" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="8.44" startY="12.50" endX="9.98" endY="9.65"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="9.98" startY="9.65" endX="11.52" endY="6.80"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="11.52" startY="6.80" endX="13.76" endY="12.90"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="13.76" startY="12.90" endX="16.00" endY="19.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="16.00" startY="19.00" endX="18.24" endY="12.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="18.24" startY="12.00" endX="20.48" endY="5.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="20.48" startY="5.00" endX="22.02" endY="8.75"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="22.02" startY="8.75" endX="23.56" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="23.56" startY="12.50" endX="26.78" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="26.78" startY="12.50" endX="30.00" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="10" width="4" height="4">
+                                <Transform target="alpha" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.20 || fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &gt; 0.84) ? 0 : 255" />
+                                <Transform target="x" value="fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) * 28.0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Transform target="y" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.23) ? 10.5 : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.34) ? (10.5 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.23) / 0.11) * 5.7) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.50) ? (4.8 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.34) / 0.16) * 12.2) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.66) ? (17.0 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.50) / 0.16) * 14.0) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.77) ? (3.0 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.66) / 0.11) * 7.5) : 10.5))))">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Ellipse x="0" y="0" width="4" height="4">
+                                    <Fill color="[CONFIGURATION.theme_color.4]" />
+                                </Ellipse>
+                            </PartDraw>
+                        </Group>
+                    </Compare>
+                    <Default>
+                        <PartImage x="34" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                    </Default>
+                </Condition>
+                <PartText x="20" y="38" width="70" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="17" color="[CONFIGURATION.theme_color.4]">
@@ -583,7 +886,7 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_upper_right_border" />
                 </PartImage>
-                <PartText x="8" y="23" width="77" height="24">
+                <PartText x="17" y="23" width="68" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="17" color="[CONFIGURATION.theme_color.4]">
@@ -600,10 +903,10 @@
             name="slot_7_name"
             displayName="slot_7_name"
             x="42" y="229" width="96" height="68"
-            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.HeartRateComplicationService"
-                primaryProviderType="SHORT_TEXT"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.HeartRateComplicationService"
+                primaryProviderType="RANGED_VALUE"
                 defaultSystemProvider="DAY_OF_WEEK"
                 defaultSystemProviderType="SHORT_TEXT" />
             <BoundingRoundBox x="0" y="0" width="96" height="68" cornerRadius="5" />
@@ -616,11 +919,11 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_lower_left_border" />
                 </PartImage>
-                <PartImage x="32" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                <PartImage x="28" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
                     <Variant mode="AMBIENT" target="alpha" value="85" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                 </PartImage>
-                <PartText x="11" y="38" width="77" height="22">
+                <PartText x="12" y="38" width="75" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="16" color="[CONFIGURATION.theme_color.4]">
@@ -638,11 +941,119 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_lower_left_border" />
                 </PartImage>
-                <PartImage x="32" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
-                    <Variant mode="AMBIENT" target="alpha" value="85" />
-                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                </PartImage>
-                <PartText x="11" y="38" width="77" height="22">
+                <Condition>
+                    <Expressions>
+                        <Expression name="isHrLive"><![CDATA[[COMPLICATION.TITLE] == "HR" && [COMPLICATION.RANGED_VALUE_VALUE] > 0]]></Expression>
+                    </Expressions>
+                    <Compare expression="isHrLive">
+                        <PartImage x="28" y="10" width="28" height="28" alpha="0" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <Group name="ekg_slot_7" x="26" y="15" width="32" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <PartDraw x="0" y="0" width="32" height="24" alpha="68">
+                                <Line startX="2.0" startY="12.5" endX="8.44" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="8.44" startY="12.5" endX="11.52" endY="6.8"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="11.52" startY="6.8" endX="16.0" endY="19.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="16.0" startY="19.0" endX="20.48" endY="5.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="20.48" startY="5.0" endX="23.56" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="23.56" startY="12.5" endX="30.0" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="2.00" startY="12.50" endX="5.22" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="5.22" startY="12.50" endX="8.44" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="8.44" startY="12.50" endX="9.98" endY="9.65"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="9.98" startY="9.65" endX="11.52" endY="6.80"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="11.52" startY="6.80" endX="13.76" endY="12.90"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="13.76" startY="12.90" endX="16.00" endY="19.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="16.00" startY="19.00" endX="18.24" endY="12.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="18.24" startY="12.00" endX="20.48" endY="5.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="20.48" startY="5.00" endX="22.02" endY="8.75"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="22.02" startY="8.75" endX="23.56" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="23.56" startY="12.50" endX="26.78" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="26.78" startY="12.50" endX="30.00" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="10" width="4" height="4">
+                                <Transform target="alpha" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.20 || fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &gt; 0.84) ? 0 : 255" />
+                                <Transform target="x" value="fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) * 28.0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Transform target="y" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.23) ? 10.5 : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.34) ? (10.5 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.23) / 0.11) * 5.7) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.50) ? (4.8 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.34) / 0.16) * 12.2) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.66) ? (17.0 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.50) / 0.16) * 14.0) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.77) ? (3.0 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.66) / 0.11) * 7.5) : 10.5))))">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Ellipse x="0" y="0" width="4" height="4">
+                                    <Fill color="[CONFIGURATION.theme_color.4]" />
+                                </Ellipse>
+                            </PartDraw>
+                        </Group>
+                    </Compare>
+                    <Default>
+                        <PartImage x="28" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                    </Default>
+                </Condition>
+                <PartText x="12" y="38" width="75" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="16" color="[CONFIGURATION.theme_color.4]">
@@ -660,7 +1071,7 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_lower_left_border" />
                 </PartImage>
-                <PartText x="10" y="23" width="76" height="22">
+                <PartText x="10" y="23" width="73" height="24">
                     <Variant mode="AMBIENT" target="alpha" value="120" />
                     <Text align="CENTER" maxLines="1">
                         <Font family="chakra_petch_bold" size="16" color="[CONFIGURATION.theme_color.4]">
@@ -677,9 +1088,9 @@
             name="slot_8_name"
             displayName="slot_8_name"
             x="312" y="229" width="96" height="68"
-            supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS EMPTY">
+            supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS EMPTY">
             <DefaultProviderPolicy
-                primaryProvider="com.unofficial.mobiglas.placeholder/com.unofficial.mobiglas.wear.complications.EnvironmentComplicationService"
+                primaryProvider="space.suitlink.wear/space.suitlink.wear.complications.EnvironmentComplicationService"
                 primaryProviderType="SHORT_TEXT"
                 defaultSystemProvider="DATE"
                 defaultSystemProviderType="SHORT_TEXT" />
@@ -693,7 +1104,7 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_lower_right_border" />
                 </PartImage>
-                <PartImage x="36" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                <PartImage x="40" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
                     <Variant mode="AMBIENT" target="alpha" value="85" />
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                 </PartImage>
@@ -703,7 +1114,7 @@
                         <Expression name="isHazard"><![CDATA[[COMPLICATION.TEXT] == "HAZARD"]]></Expression>
                     </Expressions>
                     <Compare expression="isSafe">
-                        <PartText x="8" y="38" width="77" height="24">
+                        <PartText x="8" y="38" width="75" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="16" color="#FF3EE8AC">
@@ -713,7 +1124,7 @@
                         </PartText>
                     </Compare>
                     <Compare expression="isHazard">
-                        <PartText x="8" y="38" width="77" height="24">
+                        <PartText x="8" y="38" width="75" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="15" color="#FFFF5A5F">
@@ -723,7 +1134,7 @@
                         </PartText>
                     </Compare>
                     <Default>
-                        <PartText x="8" y="38" width="77" height="24">
+                        <PartText x="8" y="38" width="75" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="16" color="[CONFIGURATION.theme_color.4]">
@@ -743,17 +1154,125 @@
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                     <Image resource="pod_lower_right_border" />
                 </PartImage>
-                <PartImage x="36" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
-                    <Variant mode="AMBIENT" target="alpha" value="85" />
-                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                </PartImage>
+                <Condition>
+                    <Expressions>
+                        <Expression name="isHrLive"><![CDATA[[COMPLICATION.TITLE] == "HR" && [COMPLICATION.RANGED_VALUE_VALUE] > 0]]></Expression>
+                    </Expressions>
+                    <Compare expression="isHrLive">
+                        <PartImage x="40" y="10" width="28" height="28" alpha="0" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                        <Group name="ekg_slot_8" x="38" y="15" width="32" height="24">
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                            <PartDraw x="0" y="0" width="32" height="24" alpha="68">
+                                <Line startX="2.0" startY="12.5" endX="8.44" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="8.44" startY="12.5" endX="11.52" endY="6.8"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="11.52" startY="6.8" endX="16.0" endY="19.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="16.0" startY="19.0" endX="20.48" endY="5.0"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="20.48" startY="5.0" endX="23.56" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                                <Line startX="23.56" startY="12.5" endX="30.0" endY="12.5"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.4" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.058) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="2.00" startY="12.50" endX="5.22" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.173) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="5.22" startY="12.50" endX="8.44" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.258) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="8.44" startY="12.50" endX="9.98" endY="9.65"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.313) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="9.98" startY="9.65" endX="11.52" endY="6.80"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.380) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="11.52" startY="6.80" endX="13.76" endY="12.90"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.460) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="13.76" startY="12.90" endX="16.00" endY="19.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.540) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="16.00" startY="19.00" endX="18.24" endY="12.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.620) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="18.24" startY="12.00" endX="20.48" endY="5.00"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.688) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="20.48" startY="5.00" endX="22.02" endY="8.75"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.743) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="22.02" startY="8.75" endX="23.56" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.828) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="23.56" startY="12.50" endX="26.78" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="32" height="24">
+                                <Transform target="alpha" value="(fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) &lt; 0.50) ? (255.0 * (1.0 - fract(1.0 + fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.943) * 2.0)) : 0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Line startX="26.78" startY="12.50" endX="30.00" endY="12.50"><Stroke color="[CONFIGURATION.theme_color.4]" thickness="2.6" cap="ROUND" /></Line>
+                            </PartDraw>
+                            <PartDraw x="0" y="10" width="4" height="4">
+                                <Transform target="alpha" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.20 || fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &gt; 0.84) ? 0 : 255" />
+                                <Transform target="x" value="fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) * 28.0">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Transform target="y" value="(fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.23) ? 10.5 : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.34) ? (10.5 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.23) / 0.11) * 5.7) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.50) ? (4.8 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.34) / 0.16) * 12.2) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.66) ? (17.0 - ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.50) / 0.16) * 14.0) : ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) &lt; 0.77) ? (3.0 + ((fract(([SECOND_MILLISECOND] * [COMPLICATION.RANGED_VALUE_VALUE]) / 60.0) - 0.66) / 0.11) * 7.5) : 10.5))))">
+                                    <Animation duration="0.1" fps="30" interpolation="LINEAR" />
+                                </Transform>
+                                <Ellipse x="0" y="0" width="4" height="4">
+                                    <Fill color="[CONFIGURATION.theme_color.4]" />
+                                </Ellipse>
+                            </PartDraw>
+                        </Group>
+                    </Compare>
+                    <Default>
+                        <PartImage x="40" y="10" width="28" height="28" tintColor="[CONFIGURATION.theme_color.4]">
+                            <Variant mode="AMBIENT" target="alpha" value="85" />
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                        </PartImage>
+                    </Default>
+                </Condition>
                 <Condition>
                     <Expressions>
                         <Expression name="isSafe"><![CDATA[[COMPLICATION.TEXT] == "SAFE"]]></Expression>
                         <Expression name="isHazard"><![CDATA[[COMPLICATION.TEXT] == "HAZARD"]]></Expression>
                     </Expressions>
                     <Compare expression="isSafe">
-                        <PartText x="8" y="38" width="77" height="24">
+                        <PartText x="8" y="38" width="75" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="16" color="#FF3EE8AC">
@@ -763,7 +1282,7 @@
                         </PartText>
                     </Compare>
                     <Compare expression="isHazard">
-                        <PartText x="8" y="38" width="77" height="24">
+                        <PartText x="8" y="38" width="75" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="15" color="#FFFF5A5F">
@@ -773,7 +1292,7 @@
                         </PartText>
                     </Compare>
                     <Default>
-                        <PartText x="8" y="38" width="77" height="24">
+                        <PartText x="8" y="38" width="75" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="16" color="[CONFIGURATION.theme_color.4]">
@@ -799,7 +1318,7 @@
                         <Expression name="isHazard"><![CDATA[[COMPLICATION.TEXT] == "HAZARD"]]></Expression>
                     </Expressions>
                     <Compare expression="isSafe">
-                        <PartText x="8" y="23" width="77" height="24">
+                        <PartText x="12" y="23" width="73" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="16" color="#FF3EE8AC">
@@ -809,7 +1328,7 @@
                         </PartText>
                     </Compare>
                     <Compare expression="isHazard">
-                        <PartText x="8" y="23" width="77" height="24">
+                        <PartText x="12" y="23" width="73" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="15" color="#FFFF5A5F">
@@ -819,7 +1338,7 @@
                         </PartText>
                     </Compare>
                     <Default>
-                        <PartText x="8" y="23" width="77" height="24">
+                        <PartText x="12" y="23" width="73" height="24">
                             <Variant mode="AMBIENT" target="alpha" value="120" />
                             <Text align="CENTER" maxLines="1">
                                 <Font family="chakra_petch_bold" size="16" color="[CONFIGURATION.theme_color.4]">

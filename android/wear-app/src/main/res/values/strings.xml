@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SuitLink</string>
+    <string name="app_name">SuitLink HUD</string>
     <string name="widget_label">Bio Status</string>
     <string name="widget_description">Glanceable Star Citizen player vitals and atmosphere status</string>
     <string name="comp_health">SuitLink Health</string>

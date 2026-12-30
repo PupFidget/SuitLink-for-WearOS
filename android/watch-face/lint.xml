@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!--
+        Watch Face Format (WFF) packages declarative XML (res/raw/watchface.xml),
+        metadata (res/xml/watch_face_info.xml), and their referenced drawables/strings
+        without Kotlin/Java R.* code references. Android Lint's UnusedResources check
+        cannot trace WFF XML references and reports all 43 active watch-face assets as
+        false positives; scope the ignore strictly to those WFF resource paths.
+    -->
+    <issue id="UnusedResources">
+        <ignore path="src/main/res/drawable-nodpi/pod_*.png" />
+        <ignore path="src/main/res/drawable-nodpi/suitlink_bg_glow.png" />
+        <ignore path="src/main/res/drawable-nodpi/suitlink_dot_matrix.png" />
+        <ignore path="src/main/res/drawable-nodpi/watch_face_preview.png" />
+        <ignore path="src/main/res/raw/watchface.xml" />
+        <ignore path="src/main/res/xml/watch_face_info.xml" />
+        <ignore path="src/main/res/values/strings.xml" />
+    </issue>
+</lint>

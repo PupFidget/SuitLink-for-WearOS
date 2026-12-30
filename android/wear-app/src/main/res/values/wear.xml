@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="android_wear_capabilities">
-        <item>mobiglas_wear_hud</item>
+        <item>suitlink_wear_hud</item>
     </string-array>
 </resources>

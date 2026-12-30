@@ -14,12 +14,12 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.unofficial.mobiglas.phone"
+    namespace = "space.suitlink.phone"
     compileSdk = 37
 
     defaultConfig {
-        // Placeholder trademark-safe applicationId — update once final project name is chosen.
-        applicationId = "com.unofficial.mobiglas.placeholder"
+        // Shared applicationId with wear-app (required for Wear OS Data Layer API communication).
+        applicationId = "space.suitlink.wear"
         minSdk = 28
         targetSdk = 36
         versionCode = 4
@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":shared-protocol"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -92,6 +93,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.play.services.wearable)
+    implementation(libs.androidx.wear.remote.interactions)
     implementation(libs.grpc.okhttp)
     implementation(libs.grpc.stub)
 

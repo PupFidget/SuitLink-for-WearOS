@@ -9,11 +9,11 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class com.unofficial.mobiglas.protocol.**$$serializer { *; }
--keepclassmembers class com.unofficial.mobiglas.protocol.** {
+-keep,includedescriptorclasses class space.suitlink.protocol.**$$serializer { *; }
+-keepclassmembers class space.suitlink.protocol.** {
     *** Companion;
 }
--keep,includedescriptorclasses class com.unofficial.mobiglas.wear.**$$serializer { *; }
--keepclassmembers class com.unofficial.mobiglas.wear.** {
+-keep,includedescriptorclasses class space.suitlink.wear.**$$serializer { *; }
+-keepclassmembers class space.suitlink.wear.** {
     *** Companion;
 }

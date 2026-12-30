@@ -7,7 +7,9 @@
     <application
         android:allowBackup="false"
         android:hasCode="false"
-        android:label="@string/watch_face_name">
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/watch_face_name"
+        android:roundIcon="@mipmap/ic_launcher_round">
 
         <meta-data
             android:name="com.google.android.wearable.standalone"

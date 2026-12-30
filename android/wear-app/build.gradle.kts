@@ -14,12 +14,12 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.unofficial.mobiglas.wear"
+    namespace = "space.suitlink.wear"
     compileSdk = 37
 
     defaultConfig {
         // Must match phone-app applicationId for Wear OS Data Layer API communication.
-        applicationId = "com.unofficial.mobiglas.placeholder"
+        applicationId = "space.suitlink.wear"
         minSdk = 34 // Wear OS 5+ minimum across all OEM watches
         targetSdk = 36
         versionCode = 4
@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":shared-protocol"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

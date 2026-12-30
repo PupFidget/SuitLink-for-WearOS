@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug-build-only receiver for deterministic QA screenshots; excluded from release/sideload APKs. -->
+    <application>
+        <receiver
+            android:name=".debug.DebugPhoneStateReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="space.suitlink.phone.DEBUG_INJECT_STATE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

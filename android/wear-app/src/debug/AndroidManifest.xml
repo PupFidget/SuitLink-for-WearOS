@@ -6,7 +6,7 @@
             android:name=".debug.DebugTelemetryReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.unofficial.mobiglas.DEBUG_INJECT_SNAPSHOT" />
+                <action android:name="space.suitlink.wear.DEBUG_INJECT_SNAPSHOT" />
             </intent-filter>
         </receiver>
     </application>

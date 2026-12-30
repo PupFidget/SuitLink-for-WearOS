@@ -17,7 +17,7 @@ SuitLink organizes live Star Citizen 5.0 LIVE (`sc.game.telemetry.v1`) player st
 | **HYD** | Hydration (thirst) | `%` (`0–100%`) | Warning at `≤ 25%` |
 | **NTR** | Nutrition (hunger) | `%` (`0–100%`) | Warning at `≤ 25%` |
 | **PULSE** | Heart rate | `bpm` | Tabular integer readout |
-| **BODY** | Internal body temperature | `°C` or `°F` | Respects the Fahrenheit setting in watch/phone config |
+| **BODY** | Internal body temperature | `°C` | Celsius readout (`1` decimal) |
 
 ### Suit & Environment Page
 
@@ -25,7 +25,7 @@ SuitLink organizes live Star Citizen 5.0 LIVE (`sc.game.telemetry.v1`) player st
 | --- | --- | --- | --- |
 | **ATMOS** | Breathable atmosphere | `SAFE` / `HAZARD` | `SAFE` uses safe accent; `HAZARD` uses hazard accent |
 | **RAD** | Ambient radiation rate | `R/s` (2 decimals) | Hazard at `≥ 0.70 R/s` |
-| **EXT TEMP** | External ambient temperature | `°C` or `°F` | Cold accent `< -20°C`; warning `> 40°C`; hazard `> 60°C` |
+| **EXT TEMP** | External ambient temperature | `°C` | Cold accent `< -20°C`; warning `> 40°C`; hazard `> 60°C` |
 | **PRESS** | Ambient atmospheric pressure | `hPa` | Integer hectopascal readout |
 | **GRAV** | Local gravity | `G` (2 decimals) | Decimal G-force readout |
 | **TOX** | Intoxication level | `SOBER` / `MILD` / `INTOX` / `OVERDOSE` | Warning at `MILD`/`INTOX`; hazard at `OVERDOSE` |
@@ -56,17 +56,17 @@ SuitLink organizes live Star Citizen 5.0 LIVE (`sc.game.telemetry.v1`) player st
 The Glance Wear widget (`GlanceWearWidget`) and coexistence `TileService` show:
 
 - **Small widget:** `HP %` bar, `O₂ %` bar, and live/offline header.
-- **Large widget:** Adds atmosphere (`SAFE` / `HAZARD`), external temperature (`°C` / `°F`), local area (up to 10 characters), and `<HANDLE> // <STATUS>` footer.
+- **Large widget:** Adds atmosphere (`SAFE` / `HAZARD`), external temperature (`°C`), local area (up to 10 characters), and `<HANDLE> // <STATUS>` footer.
 
 ## Watch Face Complications (All 19 Providers)
 
-All 19 complication providers run inside `wear-app` as `SuspendingComplicationDataSourceService` components. They work on the **SuitLink HUD** watch face and on any other Wear OS watch face that supports standard complication types.
+All 19 complication providers run inside `wear-app` as `SuspendingComplicationDataSourceService` components. They work on **SuitLink Watch Face** and on any other Wear OS watch face that supports standard complication types.
 
-| # | Picker Name | Short Title | Supported Types | Example Readout | Default `SuitLink HUD` Slot |
+| # | Picker Name | Short Title | Supported Types | Example Readout | Default `SuitLink Watch Face` Slot |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **SuitLink Health** | `HP` | `RANGED_VALUE`, `GOAL_PROGRESS`, `SHORT_TEXT` | `97%` | Slot 5 (Upper-Left Pod) |
 | 2 | **SuitLink Blood O2** | `O₂` | `RANGED_VALUE`, `GOAL_PROGRESS`, `SHORT_TEXT` | `100%` | Slot 1 (Top-Left Arc) |
-| 3 | **SuitLink Heart Rate** | `HR` | `SHORT_TEXT` | `60 BPM` | Slot 7 (Lower-Left Pod) |
+| 3 | **SuitLink Heart Rate** | `HR` | `RANGED_VALUE`, `SHORT_TEXT` | `60 BPM` (`0–220 BPM` range) | Slot 7 (Lower-Left Pod) |
 | 4 | **SuitLink Hydration** | `HYD` | `RANGED_VALUE`, `GOAL_PROGRESS`, `SHORT_TEXT` | `50%` | Slot 2 (Top-Right Arc) & Slot 6 (Upper-Right Pod) |
 | 5 | **SuitLink Nutrition** | `NTR` | `RANGED_VALUE`, `GOAL_PROGRESS`, `SHORT_TEXT` | `88%` | Slot 3 (Bottom-Left Arc) |
 | 6 | **SuitLink Environment** | `ATMO` | `SHORT_TEXT`, `LONG_TEXT` | `SAFE` / `SAFE • 20.0°C` | Slot 8 (Lower-Right Pod) |
@@ -84,10 +84,11 @@ All 19 complication providers run inside `wear-app` as `SuspendingComplicationDa
 | 18 | **SuitLink Posture** | `MODE` | `SHORT_TEXT` | `ON FOOT` / `EVA` / `SEATED` | — |
 | 19 | **SuitLink Contract** | `OBJ` | `GOAL_PROGRESS`, `LONG_TEXT`, `SHORT_TEXT` | `1/2` / `Priority Cargo • 1/2` | — |
 
-## SuitLink HUD Watch Face Behavior
+## SuitLink Watch Face Behavior
 
 - **8 customizable slots:** Slots 1–3 are curved bezel progress arcs, Slot 4 is the curved bottom pilot footer, and Slots 5–8 are the 4 beveled inner HUD pods.
 - **Native watch battery arc:** The bottom-right outer bezel arc displays the watch battery directly from Wear OS (`BAT: [BATTERY_PERCENT]%`).
-- **Tap shortcuts:** Tapping any SuitLink complication or the 12 o'clock `SUITLINK // STATUS` header opens the main SuitLink Wear OS app.
+- **Animated heart-rate EKG:** Heart-rate pods animate an EKG trace matched to live BPM in interactive mode and show a static dimmed icon in ambient mode.
+- **Tap shortcuts:** Tapping any SuitLink complication opens its corresponding **SuitLink HUD** page (Physical Status, Suit & Environment, or Location & Contract). Tapping the 12 o'clock `SUITLINK // STATUS` header opens **SuitLink HUD** on Physical Status.
 - **Offline handling:** When disconnected or in standby, complications return `---` (and ranged gauges reset to their minimum value).
 - **Battery-safe refresh cadence:** Providers update via push (`UPDATE_PERIOD_SECONDS = 0`) with per-provider dirty checks: routine changes are capped at once every `20 s`, and critical hazard or connection-state transitions debounce to `2 s`.

@@ -12,12 +12,12 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.unofficial.mobiglas.watchface"
+    namespace = "space.suitlink.watchface"
     compileSdk = 37
 
     defaultConfig {
         // Dedicated pure-WFF watch face package (declarative XML only, no executable code)
-        applicationId = "com.unofficial.mobiglas.placeholder.watchface"
+        applicationId = "space.suitlink.wear.watchface"
         minSdk = 34 // Wear OS 5+ (WFF 2+)
         targetSdk = 36
         versionCode = 4

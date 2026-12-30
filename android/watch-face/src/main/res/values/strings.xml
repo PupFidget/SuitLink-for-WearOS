@@ -1,12 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="watch_face_name">SuitLink HUD</string>
+    <string name="watch_face_name">SuitLink Watch Face</string>
     <string name="config_theme_label">SuitLink Theme</string>
     <string name="theme_classic_cyan">Classic Cyan</string>
-    <string name="theme_microtech_frost">microTech Frost</string>
-    <string name="theme_drake_amber">Drake Amber</string>
-    <string name="theme_aegis_crimson">Aegis Crimson</string>
     <string name="theme_medic_emerald">Medic Emerald</string>
+    <string name="theme_glacier_frost">Glacier Frost</string>
+    <string name="theme_salvage_amber">Salvage Amber</string>
+    <string name="theme_tactical_crimson">Tactical Crimson</string>
+    <string name="theme_armored_olive">Armored Olive</string>
+    <string name="theme_foundry_orange">Foundry Orange</string>
+    <string name="theme_aero_cobalt">Aero Cobalt</string>
+    <string name="theme_orbital_indigo">Orbital Indigo</string>
+    <string name="theme_atelier_platinum">Atelier Platinum</string>
+    <string name="theme_redline_magenta">Redline Magenta</string>
+    <string name="theme_amethyst_lattice">Amethyst Lattice</string>
+    <string name="theme_gilded_carapace">Gilded Carapace</string>
+    <string name="theme_carbon_teal">Carbon Teal</string>
+    <string name="theme_quarry_yellow">Quarry Yellow</string>
+    <string name="theme_coyote_sand">Coyote Sand</string>
+    <string name="theme_haulage_alloy">Haulage Alloy</string>
+    <string name="theme_touring_copper">Touring Copper</string>
+    <string name="theme_kinetic_jade">Kinetic Jade</string>
+    <string name="theme_obsidian_bronze">Obsidian Bronze</string>
+    <string name="theme_crimson_ash">Crimson Ash</string>
     <string name="slot_1_name">Top-Left Arc (O2)</string>
     <string name="slot_2_name">Top-Right Arc (Hydration)</string>
     <string name="slot_3_name">Bottom-Left Arc (Nutrition)</string>

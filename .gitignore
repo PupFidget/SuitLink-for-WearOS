@@ -1,11 +1,18 @@
 # Agent & internal reference files (never stage or push)
 .agents/
+.unslop-anything/
 skills-lock.json
 docs/reference/
 docs/style-reference/
+docs/design/themes/
+docs/website-html/
+docs/developer-verification-guide.md
+docs/release-keystore-guide.md
 TODO.md
 DESIGN.md
 EVALUATION.md
+TESTING_PLAN.md
+TESTING_REPORT.md
 
 # Secrets, local configs & telemetry captures
 .env
